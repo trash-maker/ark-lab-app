@@ -17,6 +17,17 @@ npm run typecheck    # solo controllo dei tipi
 npm run preview      # build + anteprima della build di produzione
 ```
 
+## Deploy
+
+La webapp è pubblicata su GitHub Pages: <https://trash-maker.github.io/ark-lab-app/>
+
+- Il workflow `.github/workflows/deploy.yml` compila e pubblica a ogni push sul branch predefinito del repository; si può avviare anche a mano da *Actions → Deploy GitHub Pages → Run workflow*.
+- In CI la variabile `BASE_PATH` (`/ark-lab-app/`) imposta il `base` di Vite e il `basename` del router; in locale vale `/`.
+- `404.html` è una copia di `index.html`, così i link diretti alle pagine dell'app funzionano anche su Pages.
+- Prova locale con il percorso di Pages: `BASE_PATH=/ark-lab-app/ npm run build`, poi `npm run preview` e apri `http://localhost:4173/ark-lab-app/` (su Windows PowerShell: `$env:BASE_PATH="/ark-lab-app/"; npm run build`).
+
+**Configurazione una tantum:** in *Settings → Pages → Build and deployment → Source* selezionare **GitHub Actions**.
+
 ## Struttura del monorepo
 
 ```

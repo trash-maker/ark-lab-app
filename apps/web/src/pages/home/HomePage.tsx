@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useHref } from 'react-router-dom';
 import { Footer } from '@/components/footer';
 import { Header, type NavLink } from '@/components/header';
 import { FeatureList, type Feature } from './components/feature-list';
 import { Hero } from './components/hero';
+import { routes } from '@/routes';
 import { NewsletterForm, type NewsletterStatus } from './components/newsletter-form';
 import styles from './HomePage.module.css';
 
@@ -35,6 +37,7 @@ const FEATURES: Feature[] = [
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function HomePage() {
+  const homeHref = useHref(routes.home);
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<NewsletterStatus>('idle');
 
@@ -61,7 +64,7 @@ export function HomePage() {
 
   return (
     <div className={styles.page}>
-      <Header brand="Ark Lab" links={NAV_LINKS} />
+      <Header brand="Ark Lab" brandHref={homeHref} links={NAV_LINKS} />
       <main>
         <Hero
           title="La webapp per far crescere le tue idee"

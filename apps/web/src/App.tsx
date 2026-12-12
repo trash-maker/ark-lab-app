@@ -5,7 +5,7 @@ import { routes } from './routes';
 
 export function App() {
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Routes>
         <Route path={routes.home} element={<HomePage />} />
         <Route path="*" element={<NotFoundPage />} />

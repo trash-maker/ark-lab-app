@@ -7,14 +7,15 @@ export interface NavLink {
 
 export interface HeaderProps {
   brand: string;
+  brandHref: string;
   links: NavLink[];
 }
 
-export function Header({ brand, links }: HeaderProps) {
+export function Header({ brand, brandHref, links }: HeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <a href="/" className={styles.brand}>
+        <a href={brandHref} className={styles.brand}>
           {brand}
         </a>
         <nav aria-label="Navigazione principale">
