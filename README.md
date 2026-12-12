@@ -61,3 +61,47 @@ src/
 - Le cartelle hanno nomi in minuscolo kebab-case (`feature-card/`); i file dei componenti sono in PascalCase.
 - Ogni componente vive nella sua cartella con `Componente.tsx`, `Componente.module.css` e un `index.ts` che lo esporta.
 - L'alias `@/` punta a `src/`.
+
+## Commit e release
+
+### Conventional Commits
+
+I messaggi di commit seguono [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/) e sono verificati da **commitlint** tramite l'hook `commit-msg` di **husky** (installato automaticamente con `npm install`) e in CI su ogni pull request.
+
+```
+<tipo>(<scope>): <descrizione>
+
+[corpo opzionale]
+
+[footer opzionale, es. BREAKING CHANGE: ...]
+```
+
+- **Tipi:** `feat`, `fix`, `perf`, `refactor`, `docs`, `style`, `test`, `build`, `ci`, `chore`, `revert`.
+- **Scope ammessi:** `web`, `tsconfig`, `deps`, `release`, `ci`, `repo` (opzionale; si configura in `commitlint.config.mjs`).
+
+Esempi: `feat(web): aggiunge la sezione prezzi`, `fix(web): corregge la validazione email`.
+
+### Semantic Versioning
+
+Le release usano [Semantic Versioning](https://semver.org/lang/it/) con un'unica versione per tutto il monorepo (`package.json` di root e `apps/web`). Il bump si calcola dai commit dall'ultima release:
+
+| Commit | Bump |
+| --- | --- |
+| `fix`, `perf` | patch (`0.1.0` → `0.1.1`) |
+| `feat` | minor (`0.1.0` → `0.2.0`) |
+| `BREAKING CHANGE` o `!` dopo il tipo (`feat!:`) | major (`0.1.0` → `1.0.0`) |
+
+> Finché la versione è `0.x`, un breaking change aumenta solo la minor, come previsto da SemVer.
+
+### Creare una release
+
+Dal branch principale, aggiornato:
+
+```bash
+npm run release:dry   # anteprima: nuova versione e voce di changelog, senza modificare nulla
+npm run release       # bump automatico dai commit
+# oppure forza il tipo: npm run release:patch | release:minor | release:major
+git push --follow-tags origin main
+```
+
+`npm run release` aggiorna le versioni nei `package.json`, aggiunge in cima a [`CHANGELOG.md`](./CHANGELOG.md) la voce della nuova versione, crea il commit `chore(release): vX.Y.Z` e il tag `vX.Y.Z`. La configurazione (sezioni del changelog, file da aggiornare) è in `.versionrc.json`.
