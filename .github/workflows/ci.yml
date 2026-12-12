@@ -2,7 +2,6 @@ name: CI
 
 on:
   push:
-    branches: [main]
   pull_request:
 
 jobs:
@@ -22,7 +21,13 @@ jobs:
         run: npx commitlint --from ${{ github.event.pull_request.base.sha }} --to ${{ github.event.pull_request.head.sha }} --verbose
 
   build:
-    runs-on: ubuntu-latest
+    if: github.event_name == 'push'
+    name: build (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -30,4 +35,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run typecheck
       - run: npm run build
+      - name: Verifica hook commitlint
+        shell: bash
+        run: |
+          echo "feat(web): messaggio valido" > valid.txt
+          echo "messaggio non valido" > invalid.txt
+          sh .husky/commit-msg valid.txt
+          if sh .husky/commit-msg invalid.txt; then echo "commitlint avrebbe dovuto fallire"; exit 1; fi
+      - name: Verifica script di release (dry run)
+        shell: bash
+        run: |
+          git config user.name ci && git config user.email ci@example.com
+          npm run release:dry
