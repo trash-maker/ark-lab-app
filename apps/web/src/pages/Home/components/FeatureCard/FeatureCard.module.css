@@ -1,0 +1,20 @@
+.card {
+  padding: 2rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.icon {
+  font-size: 2rem;
+}
+
+.title {
+  margin-top: 1rem;
+  font-size: 1.25rem;
+}
+
+.description {
+  margin-top: 0.5rem;
+  color: var(--color-muted);
+}

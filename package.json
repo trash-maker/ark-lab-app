@@ -1,0 +1,18 @@
+{
+  "name": "ark-lab-app",
+  "private": true,
+  "packageManager": "npm@10.9.9",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "preview": "turbo run preview"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.14"
+  }
+}
