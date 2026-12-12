@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { routes } from '@/routes';
-import { NotFoundMessage } from './components/NotFoundMessage';
+import { NotFoundMessage } from './components/not-found-message';
 
 export function NotFoundPage() {
   const navigate = useNavigate();

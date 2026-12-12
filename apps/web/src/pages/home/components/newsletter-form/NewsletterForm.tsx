@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { Button } from '@/components/Button';
+import { Button } from '@/components/button';
 import styles from './NewsletterForm.module.css';
 
 export type NewsletterStatus = 'idle' | 'invalid' | 'submitting' | 'success';

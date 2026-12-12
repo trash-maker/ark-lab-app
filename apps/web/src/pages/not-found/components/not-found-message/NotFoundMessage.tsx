@@ -1,4 +1,4 @@
-import { Button } from '@/components/Button';
+import { Button } from '@/components/button';
 import styles from './NotFoundMessage.module.css';
 
 export interface NotFoundMessageProps {

@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { Footer } from '@/components/Footer';
-import { Header, type NavLink } from '@/components/Header';
-import { FeatureList, type Feature } from './components/FeatureList';
-import { Hero } from './components/Hero';
-import { NewsletterForm, type NewsletterStatus } from './components/NewsletterForm';
+import { Footer } from '@/components/footer';
+import { Header, type NavLink } from '@/components/header';
+import { FeatureList, type Feature } from './components/feature-list';
+import { Hero } from './components/hero';
+import { NewsletterForm, type NewsletterStatus } from './components/newsletter-form';
 import styles from './HomePage.module.css';
 
 const NAV_LINKS: NavLink[] = [

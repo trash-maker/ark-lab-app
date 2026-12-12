@@ -36,27 +36,28 @@ src/
 ├── App.tsx                      # definizione del routing
 ├── routes.ts                    # percorsi delle pagine
 ├── components/                  # componenti dumb comuni a più pagine
-│   ├── Button/
-│   ├── Footer/
-│   └── Header/
+│   ├── button/
+│   ├── footer/
+│   └── header/
 └── pages/
-    ├── Home/
+    ├── home/
     │   ├── HomePage.tsx         # page: stato, dati, logica
-    │   └── components/          # componenti dumb usati solo da Home
-    │       ├── FeatureCard/
-    │       ├── FeatureList/
-    │       ├── Hero/
-    │       └── NewsletterForm/
-    └── NotFound/
+    │   └── components/          # componenti dumb usati solo da home
+    │       ├── feature-card/
+    │       ├── feature-list/
+    │       ├── hero/
+    │       └── newsletter-form/
+    └── not-found/
         ├── NotFoundPage.tsx
         └── components/
-            └── NotFoundMessage/
+            └── not-found-message/
 ```
 
 ### Regole
 
-- **Page** (`pages/<Nome>/<Nome>Page.tsx`): raggiungibili tramite routing; contengono stato, dati e logica (validazione, chiamate API, navigazione).
+- **Page** (`pages/<nome-pagina>/<NomePagina>Page.tsx`): raggiungibili tramite routing; contengono stato, dati e logica (validazione, chiamate API, navigazione).
 - **Component** (`components/`): componenti *dumb*, senza stato di business né side effect. Ricevono dati via props (input) e notificano eventi tramite callback (output, es. `onSubmit`, `onEmailChange`).
 - Ogni pagina ha la propria cartella `components/` per i componenti usati solo da lei; quelli condivisi stanno in `src/components/`.
+- Le cartelle hanno nomi in minuscolo kebab-case (`feature-card/`); i file dei componenti sono in PascalCase.
 - Ogni componente vive nella sua cartella con `Componente.tsx`, `Componente.module.css` e un `index.ts` che lo esporta.
 - L'alias `@/` punta a `src/`.

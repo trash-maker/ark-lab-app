@@ -1,4 +1,4 @@
-import { FeatureCard } from '../FeatureCard';
+import { FeatureCard } from '../feature-card';
 import styles from './FeatureList.module.css';
 
 export interface Feature {

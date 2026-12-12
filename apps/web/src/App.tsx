@@ -1,6 +1,6 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { HomePage } from '@/pages/Home/HomePage';
-import { NotFoundPage } from '@/pages/NotFound/NotFoundPage';
+import { HomePage } from '@/pages/home/HomePage';
+import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
 import { routes } from './routes';
 
 export function App() {
