@@ -1,0 +1,26 @@
+.notice {
+  position: absolute;
+  z-index: 10;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(560px, calc(100% - 32px));
+  padding: 10px 16px;
+  border-radius: 10px;
+  color: #fff;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  box-shadow: 0 6px 20px rgb(15 23 42 / 25%);
+}
+
+.info {
+  background: #1e293b;
+}
+
+.success {
+  background: #15803d;
+}
+
+.error {
+  background: #b91c1c;
+}

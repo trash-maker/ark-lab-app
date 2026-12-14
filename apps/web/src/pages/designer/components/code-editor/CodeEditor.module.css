@@ -1,0 +1,20 @@
+.editor {
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  font-size: 0.75rem;
+}
+
+.editor :global(.cm-editor) {
+  max-height: 320px;
+  min-height: 160px;
+}
+
+.editor :global(.cm-editor.cm-focused) {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+}
+
+.editor :global(.cm-scroller) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}

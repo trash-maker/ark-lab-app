@@ -1,0 +1,389 @@
+import {
+  addEdge,
+  addNode,
+  addPort,
+  createExampleDiagram,
+  handlerTemplate,
+  hasHandler,
+  moveNode,
+  parseDiagram,
+  removeEdge,
+  removeNode,
+  removePort,
+  renameDiagram,
+  renamePort,
+  serializeDiagram,
+  setHandler,
+  setSharedCode,
+  updateNode,
+  validateConnection,
+  type DatabaseNode,
+  type IntervalTriggerNode,
+  type NodeType,
+  type PortRef,
+  type Position,
+  type TopicNode,
+  type TriggerNode,
+} from '@ark-lab/architecture-model';
+import { databaseContent, parseInitialData } from '@ark-lab/sim-engine';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { routes } from '@/routes';
+import { DatabaseForm } from './components/database-form';
+import { DesignerCanvas, type CanvasApi, type CanvasSelection } from './components/designer-canvas';
+import { DesignerToolbar } from './components/designer-toolbar';
+import { EdgeDetails } from './components/edge-details';
+import { EventConsole, type ConsoleTab } from './components/event-console';
+import { InspectorHelp } from './components/inspector-help';
+import { InspectorPanel } from './components/inspector-panel';
+import { LibraryPanel, type LibraryItem } from './components/library-panel';
+import { MicroserviceForm, type CodeTab } from './components/microservice-form';
+import { Notice, type NoticeProps } from './components/notice';
+import { TopicForm } from './components/topic-form';
+import { TriggerForm } from './components/trigger-form';
+import { useDiagram } from './hooks/useDiagram';
+import { useSimulation } from './hooks/useSimulation';
+import {
+  buildCanvasEdges,
+  buildCanvasNodes,
+  buildConsoleEvents,
+  buildDatabaseSections,
+  buildTopicSections,
+  describePort,
+  formatTime,
+} from './lib/viewModel';
+import styles from './DesignerPage.module.css';
+
+const LIBRARY: LibraryItem[] = [
+  { type: 'microservice', title: 'Microservizio', description: 'Una funzione JS per ogni input', glyph: 'μS', tone: 'microservice' },
+  { type: 'topic', title: 'Topic Kafka', description: 'Inoltra a tutti gli ascoltatori', glyph: 'K', tone: 'topic' },
+  { type: 'database', title: 'Database', description: 'Oggetto JSON: get, set, read, write', glyph: 'DB', tone: 'database' },
+  { type: 'manualTrigger', title: 'Trigger manuale', description: 'Invia un messaggio con un clic', glyph: '▶', tone: 'trigger' },
+  { type: 'intervalTrigger', title: 'Trigger a intervallo', description: 'Invia un messaggio ogni N ms', glyph: '↻', tone: 'trigger' },
+];
+
+const SPEEDS = [0.5, 1, 2, 4];
+const SHARED_TAB = '__shared__';
+const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+
+function payloadError(payload: string): string | undefined {
+  try {
+    JSON.parse(payload.split('$n').join('1'));
+    return undefined;
+  } catch {
+    return 'Il messaggio non è JSON valido.';
+  }
+}
+
+export function DesignerPage() {
+  const { diagram, update, replace } = useDiagram();
+  const sim = useSimulation(diagram);
+  const locked = sim.running;
+
+  const [selection, setSelection] = useState<CanvasSelection>(null);
+  const [codeTab, setCodeTab] = useState<string | null>(null);
+  const [confirmRemoval, setConfirmRemoval] = useState<string | null>(null);
+  const [consoleTab, setConsoleTab] = useState<ConsoleTab>('events');
+  const [notice, setNotice] = useState<NoticeProps | null>(null);
+  const canvasApi = useRef<CanvasApi | null>(null);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(null), 3200);
+    return () => clearTimeout(timer);
+  }, [notice]);
+
+  // ---------- selezione ----------
+  const select = useCallback((next: CanvasSelection) => {
+    setSelection((current) => {
+      if (current?.id !== next?.id) {
+        setCodeTab(null);
+        setConfirmRemoval(null);
+      }
+      return next;
+    });
+  }, []);
+
+  // ---------- componenti e collegamenti ----------
+  const add = useCallback(
+    (type: NodeType, position?: Position) => {
+      if (locked) return;
+      const at = position ?? canvasApi.current?.viewportCenter() ?? { x: 0, y: 0 };
+      update((d) => {
+        const result = addNode(d, type, { x: Math.round(at.x - 100), y: Math.round(at.y - 30) });
+        select({ kind: 'node', id: result.nodeId });
+        return result.diagram;
+      });
+    },
+    [locked, update, select],
+  );
+
+  const deleteNode = useCallback(
+    (id: string) => {
+      if (locked) return;
+      update((d) => removeNode(d, id));
+      setSelection((s) => (s?.id === id ? null : s));
+    },
+    [locked, update],
+  );
+
+  const deleteEdge = useCallback(
+    (id: string) => {
+      if (locked) return;
+      update((d) => removeEdge(d, id));
+      setSelection((s) => (s?.id === id ? null : s));
+    },
+    [locked, update],
+  );
+
+  const connect = useCallback(
+    (from: PortRef, to: PortRef) => {
+      update((d) => {
+        const result = validateConnection(d, from, to);
+        if (!result.ok) {
+          setNotice({ message: result.reason, tone: 'error' });
+          return d;
+        }
+        const added = addEdge(d, result.edge);
+        select({ kind: 'edge', id: added.edgeId });
+        return added.diagram;
+      });
+    },
+    [update, select],
+  );
+
+  const isValidConnection = useCallback((from: PortRef, to: PortRef) => validateConnection(diagram, from, to).ok, [diagram]);
+
+  const explainInvalid = useCallback(
+    (from: PortRef, to: PortRef) => {
+      const result = validateConnection(diagram, from, to);
+      if (!result.ok) setNotice({ message: result.reason, tone: 'error' });
+    },
+    [diagram],
+  );
+
+  const handleCanvasReady = useCallback((api: CanvasApi) => {
+    canvasApi.current = api;
+  }, []);
+
+  // ---------- import / export ----------
+  const importFile = async (file: File) => {
+    try {
+      const next = parseDiagram(await file.text());
+      replace(next);
+      sim.reset();
+      select(null);
+      setNotice({ message: `Importato «${next.name}».`, tone: 'success' });
+    } catch (error) {
+      setNotice({ message: error instanceof Error ? error.message : 'Importazione non riuscita.', tone: 'error' });
+    }
+  };
+
+  const exportFile = () => {
+    const blob = new Blob([serializeDiagram(diagram)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${diagram.name.trim().replace(/[^\w.-]+/g, '-') || 'diagramma'}.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const loadExample = () => {
+    if (!window.confirm('Sostituire il diagramma attuale con l’esempio? Le modifiche non esportate andranno perse.')) return;
+    replace(createExampleDiagram());
+    sim.reset();
+    select(null);
+  };
+
+  // ---------- viste ----------
+  const nodes = useMemo(() => buildCanvasNodes(diagram, sim.state, selection, sim.fire), [diagram, sim.state, selection, sim.fire]);
+  const edges = useMemo(() => buildCanvasEdges(diagram, sim.state, selection), [diagram, sim.state, selection]);
+
+  const selectedNode = selection?.kind === 'node' ? diagram.nodes.find((n) => n.id === selection.id) : undefined;
+  const selectedEdge = selection?.kind === 'edge' ? diagram.edges.find((e) => e.id === selection.id) : undefined;
+
+  const renderInspector = () => {
+    if (selectedEdge) {
+      const db = selectedEdge.kind === 'database';
+      return (
+        <EdgeDetails
+          kind={selectedEdge.kind}
+          from={describePort(diagram, selectedEdge.source.nodeId, selectedEdge.source.portId, !db)}
+          to={describePort(diagram, selectedEdge.target.nodeId, selectedEdge.target.portId, !db)}
+          messages={(sim.state.edgeMessages[selectedEdge.id] ?? []).map((m) => `${formatTime(m.time)}  ${JSON.stringify(m.message)}`)}
+          locked={locked}
+          onDelete={() => deleteEdge(selectedEdge.id)}
+        />
+      );
+    }
+    if (!selectedNode) return <InspectorHelp />;
+
+    const id = selectedNode.id;
+    const rename = (name: string) => update((d) => updateNode(d, id, { name }));
+    const remove = () => deleteNode(id);
+
+    switch (selectedNode.type) {
+      case 'microservice': {
+        const node = selectedNode;
+        const tabs: CodeTab[] = [
+          ...node.inputs.map((p) => ({ id: p.id, label: p.name, state: hasHandler(node, p.id) ? ('code' as const) : ('missing' as const) })),
+          { id: SHARED_TAB, label: 'comune', state: 'shared' },
+        ];
+        const activeTab = tabs.find((t) => t.id === codeTab) ?? tabs[0]!;
+        const activeCode = activeTab.state === 'shared' ? node.sharedCode : activeTab.state === 'code' ? (node.handlers[activeTab.id] ?? '') : null;
+        const databases = diagram.edges
+          .filter((e) => e.kind === 'database' && e.source.nodeId === id)
+          .map((e) => diagram.nodes.find((n) => n.id === e.target.nodeId)?.name ?? '?');
+        return (
+          <MicroserviceForm
+            nodeId={id}
+            name={node.name}
+            inputs={node.inputs.map((p) => ({ ...p, hasHandler: hasHandler(node, p.id), confirmingRemoval: confirmRemoval === p.id }))}
+            outputs={node.outputs}
+            databases={databases}
+            tabs={tabs}
+            activeTab={activeTab}
+            activeCode={activeCode}
+            locked={locked}
+            onNameChange={rename}
+            onRenameInput={(portId, name) => update((d) => renamePort(d, id, 'inputs', portId, name))}
+            onRemoveInput={(portId) => {
+              if (hasHandler(node, portId)) setConfirmRemoval(portId);
+              else update((d) => removePort(d, id, 'inputs', portId));
+            }}
+            onConfirmRemoveInput={(portId) => {
+              update((d) => removePort(d, id, 'inputs', portId));
+              setConfirmRemoval(null);
+            }}
+            onCancelRemoveInput={() => setConfirmRemoval(null)}
+            onAddInput={() =>
+              update((d) => {
+                const result = addPort(d, id, 'inputs');
+                setCodeTab(result.portId);
+                return result.diagram;
+              })
+            }
+            onRenameOutput={(portId, name) => update((d) => renamePort(d, id, 'outputs', portId, name))}
+            onRemoveOutput={(portId) => update((d) => removePort(d, id, 'outputs', portId))}
+            onAddOutput={() => update((d) => addPort(d, id, 'outputs').diagram)}
+            onSelectTab={setCodeTab}
+            onCodeChange={(code) =>
+              update((d) => (activeTab.state === 'shared' ? setSharedCode(d, id, code) : setHandler(d, id, activeTab.id, code)))
+            }
+            onCreateHandler={() => update((d) => setHandler(d, id, activeTab.id, handlerTemplate(node, activeTab.label)))}
+            onRemoveHandler={() => update((d) => setHandler(d, id, activeTab.id, null))}
+            onDelete={remove}
+          />
+        );
+      }
+      case 'topic': {
+        const node = selectedNode;
+        return (
+          <TopicForm
+            name={node.name}
+            retention={node.retention}
+            listeners={diagram.edges.filter((e) => e.source.nodeId === id).map((e) => describePort(diagram, e.target.nodeId, e.target.portId, true))}
+            recentMessages={(sim.state.topicMessages[id] ?? []).map((m) => `${formatTime(m.time)}  ${JSON.stringify(m.message)}`)}
+            locked={locked}
+            onNameChange={rename}
+            onRetentionChange={(retention) => update((d) => updateNode<TopicNode>(d, id, { retention }))}
+            onDelete={remove}
+          />
+        );
+      }
+      case 'database': {
+        const node = selectedNode;
+        const initial = parseInitialData(node);
+        return (
+          <DatabaseForm
+            name={node.name}
+            nameHint={IDENTIFIER.test(node.name) ? `Nel codice: db.${node.name}` : `Nel codice: db['${node.name}']`}
+            initialData={node.initialData}
+            initialDataError={initial.ok ? undefined : initial.error}
+            currentContent={JSON.stringify(databaseContent(sim.state, node), null, 2)}
+            locked={locked}
+            onNameChange={rename}
+            onInitialDataChange={(initialData) => update((d) => updateNode<DatabaseNode>(d, id, { initialData }))}
+            onDelete={remove}
+          />
+        );
+      }
+      case 'manualTrigger':
+      case 'intervalTrigger': {
+        const node = selectedNode;
+        return (
+          <TriggerForm
+            variant={node.type === 'manualTrigger' ? 'manual' : 'interval'}
+            name={node.name}
+            payload={node.payload}
+            payloadError={payloadError(node.payload)}
+            intervalMs={node.type === 'intervalTrigger' ? node.intervalMs : 0}
+            fired={sim.state.triggerCounts[id] ?? 0}
+            locked={locked}
+            onNameChange={rename}
+            onPayloadChange={(payload) => update((d) => updateNode<TriggerNode>(d, id, { payload }))}
+            onIntervalChange={(intervalMs) => update((d) => updateNode<IntervalTriggerNode>(d, id, { intervalMs }))}
+            onFire={() => sim.fire(id)}
+            onDelete={remove}
+          />
+        );
+      }
+    }
+  };
+
+  return (
+    <div className={styles.page}>
+      <DesignerToolbar
+        homeTo={routes.home}
+        name={diagram.name}
+        locked={locked}
+        running={sim.running}
+        timeLabel={formatTime(sim.state.time)}
+        speed={sim.speed}
+        speeds={SPEEDS}
+        onNameChange={(name) => update((d) => renameDiagram(d, name))}
+        onImportFile={importFile}
+        onExport={exportFile}
+        onLoadExample={loadExample}
+        onToggleRunning={() => {
+          if (!sim.running) setConsoleTab('events');
+          sim.toggleRunning();
+        }}
+        onStep={sim.step}
+        onReset={sim.reset}
+        onSpeedChange={sim.setSpeed}
+      />
+      <div className={styles.workspace}>
+        <LibraryPanel items={LIBRARY} disabled={locked} onAdd={(type) => add(type)} />
+        <main className={styles.canvas}>
+          {locked && <div className={styles.lockBanner}>Simulazione in corso · modifica bloccata</div>}
+          <DesignerCanvas
+            nodes={nodes}
+            edges={edges}
+            locked={locked}
+            isValidConnection={isValidConnection}
+            onConnect={connect}
+            onInvalidConnection={explainInvalid}
+            onMoveNode={(nodeId, position) => update((d) => moveNode(d, nodeId, position))}
+            onSelect={select}
+            onDeleteNode={deleteNode}
+            onDeleteEdge={deleteEdge}
+            onDropComponent={add}
+            onReady={handleCanvasReady}
+          />
+          {notice && <Notice {...notice} />}
+        </main>
+        <InspectorPanel>{renderInspector()}</InspectorPanel>
+      </div>
+      <div className={styles.console}>
+        <EventConsole
+          activeTab={consoleTab}
+          events={buildConsoleEvents(sim.state)}
+          topics={buildTopicSections(diagram, sim.state)}
+          databases={buildDatabaseSections(diagram, sim.state)}
+          onTabChange={setConsoleTab}
+        />
+      </div>
+    </div>
+  );
+}

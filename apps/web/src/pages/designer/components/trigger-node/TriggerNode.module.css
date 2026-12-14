@@ -1,0 +1,31 @@
+.handle {
+  width: 14px;
+  height: 14px;
+  background: #fff;
+  border: 3px solid var(--color-primary);
+}
+
+.fire {
+  position: absolute;
+  right: 18px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: #7c3aed;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.fire:hover {
+  background: #6d28d9;
+}
+
+.fire:focus-visible {
+  outline: 3px solid rgb(124 58 237 / 40%);
+  outline-offset: 2px;
+}
