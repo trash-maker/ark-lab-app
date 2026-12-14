@@ -181,7 +181,7 @@ Le release usano [Semantic Versioning](https://semver.org/lang/it/) con un'unica
 | `feat` | minor (`0.1.0` → `0.2.0`) |
 | `BREAKING CHANGE` o `!` dopo il tipo (`feat!:`) | major (`0.1.0` → `1.0.0`) |
 
-> Finché la versione è `0.x`, un breaking change aumenta solo la minor, come previsto da SemVer.
+> Dalla 1.0.0 la tabella vale così com'è; con le versioni `0.x` lo strumento alzava solo la patch per i `feat` e solo la minor per i breaking change.
 
 ### Creare una release
 

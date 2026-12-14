@@ -4,6 +4,18 @@ Tutte le modifiche rilevanti di questo progetto sono documentate in questo file.
 
 Il formato segue [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/) e il progetto adotta il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [1.0.0](https://github.com/trash-maker/ark-lab-app/compare/v0.2.0...v1.0.0) (2026-12-14)
+
+### Note
+
+Prima versione stabile di Ark Lab, senza modifiche al codice rispetto alla 0.2.0. Comprende:
+
+* designer di architetture a eventi con microservizi, topic Kafka, database e trigger, e simulazione del codice JavaScript in un Web Worker;
+* salvataggio automatico nel browser, import ed export in JSON, export in formato draw.io;
+* pannelli ridimensionabili, tema chiaro e scuro.
+
+Da questa versione il formato dei diagrammi esportati in JSON (`version: 1`) è considerato stabile: una modifica incompatibile aumenterà la major.
+
 ## [0.2.0](https://github.com/trash-maker/ark-lab-app/compare/v0.1.0...v0.2.0) (2026-12-14)
 
 ### Funzionalità
