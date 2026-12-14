@@ -1,3 +1,3 @@
 export * from './types';
 export * from './engine';
-export { executeHandler } from './execute-handler';
+export { executeService, matchPath, MAX_CALL_DEPTH } from './execute';

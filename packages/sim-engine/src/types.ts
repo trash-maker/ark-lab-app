@@ -1,4 +1,4 @@
-import type { Json, JsonObject } from '@ark-lab/architecture-model';
+import type { Endpoint, HttpMethod, Json, JsonObject } from '@ark-lab/architecture-model';
 
 export interface QueuedMessage {
   id: number;
@@ -8,7 +8,7 @@ export interface QueuedMessage {
   message: Json;
 }
 
-export type SimEventKind = 'trigger' | 'message' | 'ignored' | 'database' | 'log' | 'error' | 'info';
+export type SimEventKind = 'trigger' | 'message' | 'rest' | 'ignored' | 'database' | 'log' | 'error' | 'info';
 
 export interface SimEvent {
   id: number;
@@ -48,32 +48,61 @@ export interface SimState {
   events: SimEvent[];
 }
 
-export interface DatabaseOperation {
-  database: string;
-  op: 'set' | 'write';
-  key?: string;
-}
-
-export interface HandlerRequest {
-  code: string;
+/** Microservizio coinvolto in un'esecuzione: il destinatario del messaggio o un servizio chiamato via REST. */
+export interface ServiceContext {
+  id: string;
+  name: string;
   sharedCode: string;
-  message: Json;
-  /** Database collegati, per nome. */
-  databases: Record<string, JsonObject>;
+  /** Funzioni per id di input o di endpoint. */
+  handlers: Record<string, string>;
+  endpoints: Endpoint[];
   /** Nomi degli output validi per `emit`. */
   outputs: string[];
+  /** Database collegati: nome → id del componente. */
+  databases: Record<string, string>;
+  /** Microservizi chiamabili via REST (collegati al suo client REST): nome → id. */
+  calls: Record<string, string>;
 }
 
-export interface HandlerResult {
-  emits: { output: string; message: Json }[];
-  logs: string[];
-  /** Contenuto dei database dopo l'esecuzione, per nome. */
+/** Consegna di un messaggio all'input di un microservizio, con tutto ciò che le sue chiamate REST possono raggiungere. */
+export interface ExecutionRequest {
+  entry: { serviceId: string; inputId: string; inputName: string; message: Json };
+  services: Record<string, ServiceContext>;
+  /** Contenuto attuale dei database coinvolti, per id. */
   databases: Record<string, JsonObject>;
-  operations: DatabaseOperation[];
+}
+
+/** Passi di un'esecuzione, in ordine cronologico. */
+export type TraceEntry =
+  | { type: 'log'; serviceId: string; text: string }
+  | { type: 'request'; callId: number; from: string; to: string; method: HttpMethod; path: string; body: Json }
+  | {
+      type: 'response';
+      callId: number;
+      from: string;
+      to: string;
+      method: HttpMethod;
+      path: string;
+      requestBody: Json;
+      status: number;
+      body: Json;
+    }
+  /** Scrittura confermata: la funzione che l'ha fatta è terminata senza errori. */
+  | { type: 'database'; serviceId: string; databaseId: string; database: string; op: 'set' | 'write'; key?: string }
+  /** Messaggio emesso da una funzione terminata senza errori. */
+  | { type: 'emit'; serviceId: string; output: string; message: Json }
+  /** Fine di una funzione; `label` è es. `order-service.ordini` o `payment-gateway POST /pagamenti`. */
+  | { type: 'done'; serviceId: string; label: string; error?: string };
+
+export interface ExecutionResult {
+  trace: TraceEntry[];
+  /** Contenuto finale dei soli database modificati, per id. */
+  databases: Record<string, JsonObject>;
+  /** Errore che ha interrotto tutta l'esecuzione (es. tempo massimo superato). */
   error?: string;
 }
 
-/** Esegue la funzione di un input. Nel browser gira in un Web Worker, nei test direttamente. */
+/** Esegue il codice dei microservizi. Nel browser gira in un Web Worker, nei test direttamente. */
 export interface HandlerExecutor {
-  run(request: HandlerRequest): Promise<HandlerResult>;
+  run(request: ExecutionRequest): Promise<ExecutionResult>;
 }
