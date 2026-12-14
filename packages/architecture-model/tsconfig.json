@@ -1,0 +1,4 @@
+{
+  "extends": "@ark-lab/tsconfig/base.json",
+  "include": ["src"]
+}
