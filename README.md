@@ -38,9 +38,13 @@ Webapp in React + TypeScript, in un monorepo gestito con [Turborepo](https://tur
 
 Oltre ai messaggi asincroni (uscite, topic), un microservizio può chiamarne un altro in modo sincrono via REST.
 
-1. Collega il pallino azzurro **client REST** (in basso a destra) del chiamante al pallino **API REST** (in alto) del servizio chiamato.
-2. Nelle proprietà del servizio chiamato aggiungi gli **endpoint** (metodo e percorso, con parametri `:nome`) e scrivi la loro funzione.
-3. Dal codice del chiamante, in un input o in un altro endpoint:
+Sul nodo, a sinistra c'è ciò che entra (input ● ed endpoint REST ◆), a destra ciò che esce (output ● e **chiamate REST** ◆), in basso il database.
+I pallini senza collegamenti restano nascosti finché non passi sopra al componente, lo selezioni o tracci un collegamento.
+
+1. Nelle proprietà del servizio chiamato aggiungi gli **endpoint** (metodo e percorso, con parametri `:nome`) e scrivi la loro funzione: ognuno compare come rombo a sinistra.
+2. Collega il rombo **chiamate REST** (a destra) del chiamante a ogni endpoint che deve chiamare. Il collegamento mostra il metodo (`POST`, poi `POST · 3` con il numero di chiamate).
+3. Le proprietà del chiamante, alla voce **Chiamate REST verso**, elencano gli endpoint collegati con la riga di codice da copiare; anche le nuove funzioni la includono come commento.
+4. Dal codice del chiamante, in un input o in un altro endpoint:
 
 ```js
 async (message, { emit, http, log }) => {
@@ -59,7 +63,9 @@ async (request, { db }) => {
 ```
 
 - `http.get|post|put|patch|delete(servizio, percorso, body?)` restituisce `{ status, body }` e, come `fetch`, non lancia errori per le risposte 4xx/5xx.
-  Lancia invece un errore se il servizio non è collegato al client REST del chiamante.
+  Lancia invece un errore se il servizio non è collegato a «chiamate REST» del chiamante, o se il percorso corrisponde a un suo endpoint che il chiamante non ha collegato.
+- I parametri si scrivono nel percorso: `` http.get('payment-gateway', `/pagamenti/${encodeURIComponent(ordine)}`) ``.
+- Cambiare metodo o percorso di un endpoint mantiene i collegamenti; eliminarlo li elimina.
 - Senza endpoint corrispondente la risposta è `404` (`405` se il percorso esiste con un altro metodo); un endpoint senza funzione risponde `501`; un errore nella funzione diventa `500`.
 - La chiamata è sincrona: avviene nello stesso passo di simulazione e la console mostra richiesta, risposta e i passi del servizio chiamato.
 - Ogni funzione conferma scritture nel database e messaggi emessi solo se termina senza errori. Se il chiamante fallisce dopo una chiamata riuscita, gli effetti del servizio chiamato restano, come tra servizi reali.
