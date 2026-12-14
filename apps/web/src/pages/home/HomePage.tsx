@@ -89,6 +89,7 @@ const VIDEO_SIZE = { width: 1600, height: 900 };
 const CODE_SIZE = { width: 890, height: 604 };
 const RUN_SIZE = { width: 1844, height: 1242 };
 const APP_URL = 'trash-maker.github.io/ark-lab-app/designer';
+const REPO_URL = 'https://github.com/trash-maker/ark-lab-app';
 
 export function HomePage() {
   const navigate = useNavigate();
@@ -173,7 +174,10 @@ export function HomePage() {
           onAction={openDesigner}
         />
       </main>
-      <Footer copyright={`© ${new Date().getFullYear()} Ark Lab.`} />
+      <Footer
+        copyright={`© ${new Date().getFullYear()} trash-maker`}
+        star={{ text: 'Ti piace Ark Lab? Lascia una stella su GitHub.', label: 'Metti una stella', href: REPO_URL }}
+      />
     </div>
   );
 }
