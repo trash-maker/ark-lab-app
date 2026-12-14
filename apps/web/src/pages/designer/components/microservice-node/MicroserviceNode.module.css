@@ -34,13 +34,66 @@
   font-style: italic;
 }
 
-.database {
-  position: relative;
+.endpoints {
+  display: flex;
+  flex-direction: column;
+  padding: 4px 0 6px;
   border-top: 1px solid var(--color-border);
+}
+
+.endpointsTitle {
+  padding: 0 12px 2px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sky-700);
+}
+
+.endpoint {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 2px 12px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.6875rem;
+  color: var(--slate-700);
+}
+
+.method {
+  flex: none;
+  min-width: 3.4em;
+  font-weight: 700;
+  color: var(--sky-700);
+}
+
+.methodPOST,
+.methodPUT,
+.methodPATCH {
+  color: var(--indigo-700);
+}
+
+.methodDELETE {
+  color: var(--red-700);
+}
+
+.footer {
+  display: flex;
+  border-top: 1px solid var(--color-border);
+}
+
+.attach {
+  position: relative;
+  flex: 1;
   padding: 4px 0 6px;
   text-align: center;
   font-size: 0.6875rem;
   color: var(--teal-700);
+}
+
+.client {
+  color: var(--sky-700);
 }
 
 .handle {
@@ -61,4 +114,8 @@
 
 .handleDb {
   border-color: var(--teal-700);
+}
+
+.handleRest {
+  border-color: var(--sky-600);
 }

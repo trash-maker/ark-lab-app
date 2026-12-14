@@ -1,3 +1,4 @@
+import { HTTP_METHODS, type HttpMethod } from '@ark-lab/architecture-model';
 import { FormField } from '@/components/form-field';
 import { CodeEditor } from '../code-editor';
 import styles from './MicroserviceForm.module.css';
@@ -12,9 +13,20 @@ export interface InputItem extends PortItem {
   confirmingRemoval: boolean;
 }
 
+export interface EndpointItem {
+  id: string;
+  method: HttpMethod;
+  path: string;
+  hasHandler: boolean;
+  confirmingRemoval: boolean;
+  /** Percorso non valido o endpoint duplicato. */
+  error?: string;
+}
+
 export interface CodeTab {
   id: string;
   label: string;
+  kind: 'input' | 'endpoint' | 'shared';
   state: 'code' | 'missing' | 'shared';
 }
 
@@ -23,7 +35,10 @@ export interface MicroserviceFormProps {
   name: string;
   inputs: InputItem[];
   outputs: PortItem[];
+  endpoints: EndpointItem[];
   databases: string[];
+  /** Microservizi che può chiamare via REST. */
+  calls: string[];
   tabs: CodeTab[];
   activeTab: CodeTab;
   /** Codice della scheda attiva; `null` se l'input non ha una funzione. */
@@ -38,12 +53,19 @@ export interface MicroserviceFormProps {
   onRenameOutput: (id: string, name: string) => void;
   onRemoveOutput: (id: string) => void;
   onAddOutput: () => void;
+  onChangeEndpoint: (id: string, patch: { method?: HttpMethod; path?: string }) => void;
+  onRemoveEndpoint: (id: string) => void;
+  onConfirmRemoveEndpoint: (id: string) => void;
+  onAddEndpoint: () => void;
   onSelectTab: (id: string) => void;
   onCodeChange: (code: string) => void;
   onCreateHandler: () => void;
   onRemoveHandler: () => void;
   onDelete: () => void;
 }
+
+const CONTEXT_HELP =
+  'Disponibili: emit(output, messaggio), db.<nome>.get/set/read/write, await http.get/post/put/patch/delete(servizio, percorso, body) → { status, body }, log().';
 
 export function MicroserviceForm(props: MicroserviceFormProps) {
   const { activeTab, locked } = props;
@@ -119,9 +141,80 @@ export function MicroserviceForm(props: MicroserviceFormProps) {
         </button>
       </fieldset>
 
+      <fieldset className={styles.fieldset}>
+        <legend className={styles.legend}>Endpoint REST</legend>
+        {props.endpoints.length === 0 && <span className={styles.hint}>Nessuno: aggiungine uno per ricevere chiamate dagli altri microservizi.</span>}
+        {props.endpoints.map((endpoint) => (
+          <div key={endpoint.id} className={styles.portBlock}>
+            <div className={styles.portRow}>
+              <select
+                className={`input ${styles.method}`}
+                aria-label={`Metodo di ${endpoint.method} ${endpoint.path}`}
+                value={endpoint.method}
+                onChange={(e) => props.onChangeEndpoint(endpoint.id, { method: e.target.value as HttpMethod })}
+                disabled={locked}
+              >
+                {HTTP_METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+              <input
+                className={`input ${styles.path}`}
+                aria-label={`Percorso di ${endpoint.method} ${endpoint.path}`}
+                aria-invalid={endpoint.error ? true : undefined}
+                value={endpoint.path}
+                spellCheck={false}
+                onChange={(e) => props.onChangeEndpoint(endpoint.id, { path: e.target.value })}
+                disabled={locked}
+              />
+              <button
+                type="button"
+                className={styles.iconButton}
+                onClick={() => props.onRemoveEndpoint(endpoint.id)}
+                disabled={locked}
+                aria-label={`Rimuovi l'endpoint ${endpoint.method} ${endpoint.path}`}
+              >
+                ×
+              </button>
+            </div>
+            {endpoint.error && (
+              <span className={styles.fieldError} role="status">
+                {endpoint.error}
+              </span>
+            )}
+            {endpoint.confirmingRemoval && (
+              <div className={styles.confirm} role="alert">
+                <span>
+                  L’endpoint {endpoint.method} {endpoint.path} ha una funzione: eliminandolo elimini anche il suo codice.
+                </span>
+                <div className={styles.confirmActions}>
+                  <button type="button" className={styles.danger} onClick={() => props.onConfirmRemoveEndpoint(endpoint.id)}>
+                    Elimina endpoint e funzione
+                  </button>
+                  <button type="button" className={styles.secondary} onClick={props.onCancelRemoveInput}>
+                    Annulla
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+        <button type="button" className={styles.add} onClick={props.onAddEndpoint} disabled={locked}>
+          + Aggiungi endpoint
+        </button>
+      </fieldset>
+
       <FormField label="Database collegati">
         <span className={styles.databases}>
           {props.databases.length ? props.databases.join(', ') : 'Nessuno: collega il pallino verde in basso a un database'}
+        </span>
+      </FormField>
+
+      <FormField label="Chiamate REST verso">
+        <span className={styles.calls}>
+          {props.calls.length ? props.calls.join(', ') : 'Nessun servizio: collega il pallino azzurro «client REST» all’API di un altro microservizio'}
         </span>
       </FormField>
 
@@ -140,19 +233,25 @@ export function MicroserviceForm(props: MicroserviceFormProps) {
                 tab.state === 'shared'
                   ? 'Codice comune a tutte le funzioni'
                   : tab.state === 'code'
-                    ? `Funzione per l'input ${tab.label}`
-                    : 'Nessuna funzione: i messaggi vengono ignorati'
+                    ? `Funzione per ${tab.kind === 'endpoint' ? "l'endpoint" : "l'input"} ${tab.label}`
+                    : tab.kind === 'endpoint'
+                      ? 'Nessuna funzione: risponde 501'
+                      : 'Nessuna funzione: i messaggi vengono ignorati'
               }
             >
               <span className={`${styles.dot} ${styles[tab.state]}`} aria-hidden="true" />
-              {tab.label}
+              <span className={tab.kind === 'endpoint' ? styles.tabEndpoint : undefined}>{tab.label}</span>
             </button>
           ))}
         </div>
 
         {props.activeCode === null ? (
           <div className={styles.empty}>
-            <span>Nessuna funzione: i messaggi su «{activeTab.label}» vengono ignorati.</span>
+            <span>
+              {activeTab.kind === 'endpoint'
+                ? `Nessuna funzione: ${activeTab.label} risponde 501 Not Implemented.`
+                : `Nessuna funzione: i messaggi su «${activeTab.label}» vengono ignorati.`}
+            </span>
             <button type="button" className={styles.primary} onClick={props.onCreateHandler} disabled={locked}>
               + Crea funzione
             </button>
@@ -161,15 +260,17 @@ export function MicroserviceForm(props: MicroserviceFormProps) {
           <>
             <span className={styles.hint}>
               {isShared
-                ? 'Costanti e funzioni di appoggio, visibili in tutte le funzioni degli input.'
-                : `Eseguita per ogni messaggio su «${activeTab.label}». Disponibili: emit(output, messaggio), db.<nome>.get/set/read/write, log().`}
+                ? 'Costanti e funzioni di appoggio, visibili in tutte le funzioni di input ed endpoint.'
+                : activeTab.kind === 'endpoint'
+                  ? `Eseguita per ogni richiesta ${activeTab.label}: request = { method, path, params, query, body }; restituisci { status, body }. ${CONTEXT_HELP}`
+                  : `Eseguita per ogni messaggio su «${activeTab.label}». ${CONTEXT_HELP}`}
             </span>
             <CodeEditor
               key={`${props.nodeId}:${activeTab.id}`}
               value={props.activeCode}
               onChange={props.onCodeChange}
               readOnly={locked}
-              ariaLabel={isShared ? 'Codice comune' : `Funzione per l'input ${activeTab.label}`}
+              ariaLabel={isShared ? 'Codice comune' : `Funzione per ${activeTab.kind === 'endpoint' ? "l'endpoint" : "l'input"} ${activeTab.label}`}
             />
             {!isShared && (
               <button type="button" className={styles.removeHandler} onClick={props.onRemoveHandler} disabled={locked}>

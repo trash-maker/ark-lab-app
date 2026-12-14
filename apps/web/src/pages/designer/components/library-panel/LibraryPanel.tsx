@@ -65,6 +65,13 @@ export function LibraryPanel({ id, items, disabled, onAdd }: LibraryPanelProps) 
           accesso al database
         </span>
         <span>
+          <svg width="34" height="8" aria-hidden="true">
+            <path d="M0 4h28" style={{ stroke: 'var(--sky-600)' }} strokeWidth="2" />
+            <path d="M27 0.5 34 4l-7 3.5z" style={{ fill: 'var(--sky-600)' }} />
+          </svg>
+          chiamata REST
+        </span>
+        <span>
           <svg width="14" height="14" aria-hidden="true">
             <circle cx="7" cy="7" r="5" style={{ fill: 'var(--color-elevated)', stroke: 'var(--slate-500)' }} strokeWidth="2.5" strokeDasharray="2.5 2" />
           </svg>

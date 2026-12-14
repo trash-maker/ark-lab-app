@@ -37,7 +37,7 @@ const FEATURES: Feature[] = [
     id: 'microservices',
     icon: 'μS',
     title: 'Microservizi in JavaScript',
-    description: 'Input e output configurabili e una funzione per ogni input: reagisci ai messaggi ed emettine di nuovi.',
+    description: 'Una funzione per ogni input ed endpoint REST: reagisci ai messaggi, emettine di nuovi e chiama gli altri servizi con http.get/post.',
   },
   {
     id: 'topics',

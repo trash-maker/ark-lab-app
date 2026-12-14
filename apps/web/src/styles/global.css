@@ -46,6 +46,10 @@
   --violet-600: light-dark(#7c3aed, #a78bfa);
   --violet-700: light-dark(#6d28d9, #c4b5fd);
   --violet-800: light-dark(#5b21b6, #ddd6fe);
+  --sky-50: light-dark(#f0f9ff, #0b1d2b);
+  --sky-100: light-dark(#e0f2fe, #0c3550);
+  --sky-600: light-dark(#0284c7, #38bdf8);
+  --sky-700: light-dark(#0369a1, #7dd3fc);
 
   /* Colori semantici */
   --color-primary: light-dark(#4f46e5, #6366f1);
