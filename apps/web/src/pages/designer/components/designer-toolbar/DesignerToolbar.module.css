@@ -108,3 +108,50 @@
   height: 36px;
   padding: 0 8px;
 }
+
+.menuRoot {
+  position: relative;
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 230px;
+  padding: 6px;
+  background: var(--color-elevated);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgb(15 23 42 / 0.18);
+}
+
+.menuItem {
+  display: grid;
+  gap: 2px;
+  padding: 8px 10px;
+  font: inherit;
+  text-align: left;
+  color: var(--color-text);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.menuItem:hover,
+.menuItem:focus-visible {
+  background: var(--slate-100);
+  outline: none;
+}
+
+.menuLabel {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.menuHint {
+  font-size: 0.75rem;
+  color: var(--color-muted);
+}

@@ -67,7 +67,7 @@ const FEATURES: Feature[] = [
     id: 'local',
     icon: '{ }',
     title: 'Tutto nel browser',
-    description: 'Il diagramma si salva da solo in locale; esportalo e importalo come file JSON.',
+    description: 'Il diagramma si salva da solo in locale; esportalo in JSON per reimportarlo o in draw.io per la documentazione.',
   },
 ];
 
