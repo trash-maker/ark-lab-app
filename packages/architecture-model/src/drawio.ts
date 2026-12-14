@@ -1,4 +1,4 @@
-import { getPorts, hasHandler } from './ports';
+import { endpointLabel, getPorts, hasHandler, PORT_API, PORT_DB, PORT_HTTP } from './ports';
 import type { ArchitectureEdge, ArchitectureNode, Diagram, MicroserviceNode } from './types';
 
 /**
@@ -12,7 +12,7 @@ import type { ArchitectureEdge, ArchitectureNode, Diagram, MicroserviceNode } fr
 
 /** Dimensioni delle forme esportate, vicine a quelle del canvas del designer. */
 export const DRAWIO_LAYOUT = {
-  microservice: { width: 220, header: 44, row: 24, padding: 6, dbRow: 26 },
+  microservice: { width: 220, header: 44, row: 24, padding: 6, apiHeader: 22, dbRow: 26 },
   topic: { width: 180, height: 56 },
   database: { width: 160, height: 76 },
   trigger: { width: 180, height: 52 },
@@ -27,6 +27,7 @@ const COLORS = {
   microservice: { fill: '#eef2ff', stroke: '#6366f1', body: '#ffffff', out: '#4f46e5' },
   topic: { fill: '#ffedd5', stroke: '#fb923c' },
   database: { fill: '#ccfbf1', stroke: '#0f766e' },
+  rest: { stroke: '#0284c7' },
   trigger: { fill: '#ede9fe', stroke: '#7c3aed' },
 } as const;
 
@@ -66,14 +67,24 @@ export const drawioIds = {
   edge: (edgeId: string) => `e-${edgeId}`,
 };
 
+const portRows = (node: MicroserviceNode) => Math.max(node.inputs.length, node.outputs.length, 1);
+/** Inizio della sezione degli endpoint (o del piede, se non ce ne sono). */
+const microserviceApiTop = (node: MicroserviceNode) => {
+  const m = DRAWIO_LAYOUT.microservice;
+  return m.header + m.padding * 2 + portRows(node) * m.row;
+};
+const endpointsHeight = (node: MicroserviceNode) => {
+  const m = DRAWIO_LAYOUT.microservice;
+  return node.endpoints.length > 0 ? m.apiHeader + node.endpoints.length * m.row + m.padding : 0;
+};
+
 /** Dimensioni della forma di un componente. */
 export function drawioNodeSize(node: ArchitectureNode): Size {
   const L = DRAWIO_LAYOUT;
   switch (node.type) {
     case 'microservice': {
-      const rows = Math.max(node.inputs.length, node.outputs.length, 1);
       const m = L.microservice;
-      return { width: m.width, height: m.header + m.padding * 2 + rows * m.row + m.dbRow };
+      return { width: m.width, height: microserviceApiTop(node) + endpointsHeight(node) + m.dbRow };
     }
     case 'topic':
       return { ...L.topic };
@@ -194,14 +205,49 @@ function addMicroservice(cells: XmlCells, node: MicroserviceNode, size: Size) {
     addPortDot(cells, node, port.id, size.width, rowY(i) + m.row / 2, c.out);
   });
 
+  const muted = { text: '', html: 1, verticalAlign: 'middle', strokeColor: 'none', fillColor: 'none', connectable: 0, movable: 0, resizable: 0 };
+  addPortDot(cells, node, PORT_API, size.width / 2, 0, COLORS.rest.stroke, {}, 'API REST: riceve le chiamate degli altri microservizi');
+
+  if (node.endpoints.length > 0) {
+    const top = microserviceApiTop(node);
+    cells.add({
+      id: drawioIds.label(node.id, 'endpoints'),
+      value: 'API REST',
+      style: style({ ...muted, align: 'left', spacingLeft: 12, fontSize: 10, fontStyle: 1, fontColor: COLORS.rest.stroke }),
+      parent: drawioIds.node(node.id),
+      geometry: geometry(0, top, size.width, m.apiHeader),
+    });
+    node.endpoints.forEach((endpoint, i) => {
+      const handler = hasHandler(node, endpoint.id) ? node.handlers[endpoint.id] : undefined;
+      const label = endpointLabel(endpoint);
+      cells.add({
+        id: drawioIds.label(node.id, endpoint.id),
+        value: `<b>${html(endpoint.method)}</b> ${html(endpoint.path)}`,
+        style: labelStyle('left', { fontFamily: 'monospace', ...(handler === undefined ? { fontStyle: 2, fontColor: COLORS.muted } : {}) }),
+        parent: drawioIds.node(node.id),
+        geometry: geometry(0, top + m.apiHeader + i * m.row, size.width, m.row),
+        tooltip: handler !== undefined ? `Funzione per ${label}:\n${handler}` : `${label}: nessuna funzione, risponde 501.`,
+      });
+    });
+  }
+
+  const footer = size.height - m.dbRow;
   cells.add({
-    id: drawioIds.label(node.id, 'db'),
+    id: drawioIds.label(node.id, PORT_DB),
     value: 'database',
-    style: style({ text: '', html: 1, align: 'center', verticalAlign: 'middle', fontSize: 10, fontColor: COLORS.database.stroke, strokeColor: 'none', fillColor: 'none', connectable: 0, movable: 0, resizable: 0 }),
+    style: style({ ...muted, align: 'center', fontSize: 10, fontColor: COLORS.database.stroke }),
     parent: drawioIds.node(node.id),
-    geometry: geometry(0, size.height - m.dbRow, size.width, m.dbRow - 6),
+    geometry: geometry(0, footer, size.width / 2, m.dbRow - 6),
   });
-  addPortDot(cells, node, 'db', size.width / 2, size.height, COLORS.database.stroke);
+  addPortDot(cells, node, PORT_DB, size.width / 4, size.height, COLORS.database.stroke);
+  cells.add({
+    id: drawioIds.label(node.id, PORT_HTTP),
+    value: 'client REST',
+    style: style({ ...muted, align: 'center', fontSize: 10, fontColor: COLORS.rest.stroke }),
+    parent: drawioIds.node(node.id),
+    geometry: geometry(size.width / 2, footer, size.width / 2, m.dbRow - 6),
+  });
+  addPortDot(cells, node, PORT_HTTP, (size.width * 3) / 4, size.height, COLORS.rest.stroke, {}, 'client REST: chiama le API degli altri microservizi');
 }
 
 function addNode(cells: XmlCells, node: ArchitectureNode): void {
@@ -254,6 +300,7 @@ function addNode(cells: XmlCells, node: ArchitectureNode): void {
 
 function addEdge(cells: XmlCells, edge: ArchitectureEdge): void {
   const isDb = edge.kind === 'database';
+  const isRest = edge.kind === 'rest';
   cells.add({
     id: drawioIds.edge(edge.id),
     style: style({
@@ -263,7 +310,7 @@ function addEdge(cells: XmlCells, edge: ArchitectureEdge): void {
       jettySize: 'auto',
       html: 1,
       strokeWidth: 2,
-      strokeColor: isDb ? COLORS.database.stroke : COLORS.edge,
+      strokeColor: isDb ? COLORS.database.stroke : isRest ? COLORS.rest.stroke : COLORS.edge,
       endArrow: isDb ? 'none' : 'block',
       endFill: 1,
       ...(isDb ? { dashed: 1, dashPattern: '6 5' } : {}),

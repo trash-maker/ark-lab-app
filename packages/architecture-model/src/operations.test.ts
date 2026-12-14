@@ -10,8 +10,8 @@ describe('operazioni sul diagramma', () => {
     const d = createExampleDiagram();
     const { diagram, nodeId } = addNode(d, 'microservice', { x: 1, y: 2 });
     expect(nodeId).toBe('n1');
-    expect(ms(diagram, 'n1')).toMatchObject({ name: 'servizio-4', handlers: {}, position: { x: 1, y: 2 } });
-    expect(d.nodes).toHaveLength(8); // immutabile
+    expect(ms(diagram, 'n1')).toMatchObject({ name: 'servizio-5', handlers: {}, position: { x: 1, y: 2 } });
+    expect(d.nodes).toHaveLength(10); // immutabile
   });
 
   it('rinominando un input mantiene collegamenti e funzione', () => {

@@ -1,4 +1,4 @@
-import type { ArchitectureNode, MicroserviceNode, NodeType, Position } from './types';
+import type { ArchitectureNode, Endpoint, MicroserviceNode, NodeType, Position } from './types';
 
 export const NODE_TYPE_LABELS: Record<NodeType, string> = {
   microservice: 'Microservizio',
@@ -22,7 +22,7 @@ export function createNode(type: NodeType, id: string, position: Position, exist
   const name = `${NAME_PREFIX[type]}-${count}`;
   switch (type) {
     case 'microservice':
-      return { id, type, name, position, inputs: [{ id: 'i1', name: 'in' }], outputs: [{ id: 'o1', name: 'out' }], handlers: {}, sharedCode: '' };
+      return { id, type, name, position, inputs: [{ id: 'i1', name: 'in' }], outputs: [{ id: 'o1', name: 'out' }], endpoints: [], handlers: {}, sharedCode: '' };
     case 'topic':
       return { id, type, name, position, retention: 10 };
     case 'database':
@@ -34,10 +34,10 @@ export function createNode(type: NodeType, id: string, position: Position, exist
   }
 }
 
-/** Genera un id di porta non usato, con prefisso `i` (input) o `o` (output). */
-export function nextPortId(node: MicroserviceNode, kind: 'inputs' | 'outputs'): string {
-  const prefix = kind === 'inputs' ? 'i' : 'o';
-  const used = new Set([...node.inputs, ...node.outputs].map((p) => p.id));
+/** Genera un id non usato per un input (`i…`), un output (`o…`) o un endpoint (`r…`). */
+export function nextPortId(node: MicroserviceNode, kind: 'inputs' | 'outputs' | 'endpoints'): string {
+  const prefix = kind === 'inputs' ? 'i' : kind === 'outputs' ? 'o' : 'r';
+  const used = new Set([...node.inputs, ...node.outputs, ...node.endpoints].map((p) => p.id));
   let k = node[kind].length + 1;
   while (used.has(`${prefix}${k}`)) k++;
   return `${prefix}${k}`;
@@ -47,9 +47,20 @@ export function nextPortId(node: MicroserviceNode, kind: 'inputs' | 'outputs'): 
 export function handlerTemplate(node: MicroserviceNode, inputName: string): string {
   const output = node.outputs[0]?.name ?? 'out';
   return [
-    'async (message, { emit, db, log }) => {',
+    'async (message, { emit, db, http, log }) => {',
     `  log('${inputName}: ricevuto ' + JSON.stringify(message));`,
     `  emit('${output}', message);`,
+    '}',
+  ].join('\n');
+}
+
+/** Codice di partenza per la funzione di un endpoint REST. */
+export function endpointTemplate(endpoint: Pick<Endpoint, 'method' | 'path'>): string {
+  const created = endpoint.method === 'POST';
+  return [
+    'async (request, { db, emit, http, log }) => {',
+    `  log('${endpoint.method} ' + request.path + ' ' + JSON.stringify(request.body));`,
+    `  return { status: ${created ? 201 : 200}, body: { ok: true, params: request.params } };`,
     '}',
   ].join('\n');
 }

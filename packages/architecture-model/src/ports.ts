@@ -4,8 +4,12 @@ import type { ArchitectureNode, MicroserviceNode } from './types';
 export const PORT_IN = 'in';
 export const PORT_OUT = 'out';
 export const PORT_DB = 'db';
+/** API REST di un microservizio: riceve le chiamate. */
+export const PORT_API = 'api';
+/** Client REST di un microservizio: fa le chiamate. */
+export const PORT_HTTP = 'http';
 
-export type PortDirection = 'in' | 'out' | 'db';
+export type PortDirection = 'in' | 'out' | 'db' | 'api' | 'http';
 
 export interface PortInfo {
   id: string;
@@ -21,6 +25,8 @@ export function getPorts(node: ArchitectureNode): PortInfo[] {
         ...node.inputs.map((p) => ({ id: p.id, name: p.name, direction: 'in' as const })),
         ...node.outputs.map((p) => ({ id: p.id, name: p.name, direction: 'out' as const })),
         { id: PORT_DB, name: 'database', direction: 'db' },
+        { id: PORT_API, name: 'API REST', direction: 'api' },
+        { id: PORT_HTTP, name: 'client REST', direction: 'http' },
       ];
     case 'topic':
       return [
@@ -44,6 +50,29 @@ export function portName(node: ArchitectureNode | undefined, portId: string): st
   return findPort(node, portId)?.name ?? portId;
 }
 
+/** Vero se l'input o l'endpoint con questo id ha una funzione. */
 export function hasHandler(node: MicroserviceNode, inputId: string): boolean {
   return Object.prototype.hasOwnProperty.call(node.handlers, inputId);
+}
+
+/** Etichetta di un endpoint, es. `POST /ordini/:id`. */
+export function endpointLabel(endpoint: { method: string; path: string }): string {
+  return `${endpoint.method} ${endpoint.path}`;
+}
+
+const PATH_SEGMENT = /^(:[A-Za-z_][\w]*|[\w.~-]+)$/;
+
+/** Errore leggibile se il percorso di un endpoint non è valido, altrimenti `undefined`. */
+export function endpointPathError(path: string): string | undefined {
+  if (!path.startsWith('/')) return 'Il percorso deve iniziare con «/».';
+  if (path === '/') return undefined;
+  const segments = path.slice(1).replace(/\/$/, '').split('/');
+  for (const segment of segments) {
+    if (!PATH_SEGMENT.test(segment)) {
+      return segment.startsWith(':')
+        ? `Parametro non valido: «${segment}» (usa :nome, con lettere, cifre e _).`
+        : `Segmento non valido: «${segment || '(vuoto)'}» (usa lettere, cifre, - . _ ~).`;
+    }
+  }
+  return undefined;
 }

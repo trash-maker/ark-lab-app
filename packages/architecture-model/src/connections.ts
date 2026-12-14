@@ -1,4 +1,4 @@
-import { findPort, PORT_DB } from './ports';
+import { findPort, PORT_API, PORT_DB, PORT_HTTP } from './ports';
 import type { ArchitectureEdge, Diagram, PortRef } from './types';
 
 export type ConnectionResult =
@@ -13,7 +13,8 @@ export type ConnectionResult =
  * - trigger → ingresso di microservizio o topic;
  * - uscita di microservizio → topic o ingresso di microservizio;
  * - topic → solo ingresso di microservizio;
- * - database ↔ solo attacco database di un microservizio.
+ * - database ↔ solo attacco database di un microservizio;
+ * - client REST di un microservizio → API REST di un altro microservizio.
  */
 export function validateConnection(diagram: Diagram, a: PortRef, b: PortRef): ConnectionResult {
   const nodeA = diagram.nodes.find((n) => n.id === a.nodeId);
@@ -26,7 +27,14 @@ export function validateConnection(diagram: Diagram, a: PortRef, b: PortRef): Co
 
   let edge: Omit<ArchitectureEdge, 'id'>;
 
-  if (portA.direction === 'db' || portB.direction === 'db') {
+  const rest = (d: string) => d === 'api' || d === 'http';
+  if (rest(portA.direction) || rest(portB.direction)) {
+    if (!rest(portA.direction) || !rest(portB.direction) || portA.direction === portB.direction) {
+      return { ok: false, reason: 'Una chiamata REST collega il client REST di un microservizio all’API REST di un altro.' };
+    }
+    const [caller, callee] = portA.direction === 'http' ? [nodeA, nodeB] : [nodeB, nodeA];
+    edge = { kind: 'rest', source: { nodeId: caller.id, portId: PORT_HTTP }, target: { nodeId: callee.id, portId: PORT_API } };
+  } else if (portA.direction === 'db' || portB.direction === 'db') {
     if (portA.direction !== 'db' || portB.direction !== 'db') {
       return { ok: false, reason: 'Un database si collega solo all’attacco database di un microservizio.' };
     }
