@@ -1,6 +1,25 @@
 # Ark Lab
 
-Designer e simulatore di architetture a eventi in React + TypeScript, in un monorepo gestito con [Turborepo](https://turbo.build/repo).
+**Progetta e simula architetture a eventi, direttamente nel browser.**
+
+Ark Lab è un laboratorio visuale per capire come i messaggi attraversano un sistema distribuito.
+Disegni microservizi, topic Kafka, database e trigger, scrivi in JavaScript cosa fa ogni servizio quando riceve un messaggio,
+poi avvii la simulazione e segui eventi, code e dati passo dopo passo. Non c'è nulla da installare: tutto gira nel browser.
+
+👉 **Provalo subito:** <https://trash-maker.github.io/ark-lab-app/>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/demo-dark.gif" />
+    <img src="docs/demo-light.gif" width="960" alt="Demo: un microservizio aggiunto dalla libreria, collegato al topic e al database, programmato in JavaScript e messo alla prova con la simulazione." />
+  </picture>
+</p>
+
+Se il progetto ti piace, lascia una ⭐ al repository.
+
+## Cosa contiene
+
+Webapp in React + TypeScript, in un monorepo gestito con [Turborepo](https://turbo.build/repo).
 
 - **Landing** (`/`): presenta il progetto con video e screenshot del designer in uso (in tema chiaro e scuro).
 - **Designer** (`/designer`): diagramma con microservizi, topic, database e trigger presi da una libreria.
@@ -42,6 +61,7 @@ La webapp è pubblicata su GitHub Pages: <https://trash-maker.github.io/ark-lab-
 .
 ├── apps/
 │   └── web/                     # webapp React (Vite)
+├── docs/                        # GIF dimostrative del README
 ├── packages/
 │   ├── architecture-model/      # tipi, validazione e operazioni del diagramma
 │   ├── sim-engine/              # motore di simulazione (TypeScript puro)
@@ -111,6 +131,16 @@ node apps/web/scripts/record-landing-media.cjs   # registra da http://localhost:
 ```
 
 I file finiscono in `apps/web/src/pages/home/assets/`. Rigenerali quando l'interfaccia del designer cambia in modo visibile.
+
+La GIF del README (`docs/`) si ricava dal video della costruzione di un flusso, accelerato di 1,4 volte:
+
+```bash
+for t in light dark; do
+  ffmpeg -i apps/web/src/pages/home/assets/demo-build-$t.mp4 -filter_complex \
+    "[0:v]setpts=PTS/1.4,fps=12,scale=960:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle" \
+    docs/demo-$t.gif
+done
+```
 
 ## Commit e release
 
