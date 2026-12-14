@@ -27,7 +27,7 @@ import {
   type TriggerNode,
 } from '@ark-lab/architecture-model';
 import { databaseContent, parseInitialData } from '@ark-lab/sim-engine';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { routes } from '@/routes';
 import { useTheme } from '@/theme';
 import { DatabaseForm } from './components/database-form';
@@ -40,9 +40,11 @@ import { InspectorPanel } from './components/inspector-panel';
 import { LibraryPanel, type LibraryItem } from './components/library-panel';
 import { MicroserviceForm, type CodeTab } from './components/microservice-form';
 import { Notice, type NoticeProps } from './components/notice';
+import { ResizeHandle } from './components/resize-handle';
 import { TopicForm } from './components/topic-form';
 import { TriggerForm } from './components/trigger-form';
 import { useDiagram } from './hooks/useDiagram';
+import { usePanelSizes } from './hooks/usePanelSizes';
 import { useSimulation } from './hooks/useSimulation';
 import {
   buildCanvasEdges,
@@ -65,6 +67,16 @@ const LIBRARY: LibraryItem[] = [
 
 const SPEEDS = [0.5, 1, 2, 4];
 const SHARED_TAB = '__shared__';
+
+const PANEL_IDS = { library: 'designer-library', inspector: 'designer-inspector', console: 'designer-console' } as const;
+
+/** Limiti dei pannelli ridimensionabili, in px (l'altezza massima della console è una quota della finestra). */
+const PANEL_LIMITS = {
+  library: { min: 180, max: 420 },
+  inspector: { min: 300, max: 900 },
+  console: { min: 120, maxShare: 0.6 },
+  canvasMin: 320,
+} as const;
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
 
 function payloadError(payload: string): string | undefined {
@@ -88,6 +100,8 @@ export function DesignerPage() {
   const [consoleTab, setConsoleTab] = useState<ConsoleTab>('events');
   const [notice, setNotice] = useState<NoticeProps | null>(null);
   const canvasApi = useRef<CanvasApi | null>(null);
+  const workspaceRef = useRef<HTMLDivElement>(null);
+  const { sizes: panelSizes, setSize: setPanelSize } = usePanelSizes();
 
   useEffect(() => {
     if (!notice) return;
@@ -337,6 +351,29 @@ export function DesignerPage() {
     }
   };
 
+  // ---------- pannelli ridimensionabili ----------
+  const libraryBounds = useCallback(() => {
+    const width = workspaceRef.current?.clientWidth ?? window.innerWidth;
+    return { min: PANEL_LIMITS.library.min, max: Math.min(PANEL_LIMITS.library.max, width * 0.3) };
+  }, []);
+
+  const inspectorBounds = useCallback(() => {
+    const width = workspaceRef.current?.clientWidth ?? window.innerWidth;
+    const library = document.getElementById(PANEL_IDS.library)?.offsetWidth ?? 0;
+    return { min: PANEL_LIMITS.inspector.min, max: Math.min(PANEL_LIMITS.inspector.max, width - library - PANEL_LIMITS.canvasMin) };
+  }, []);
+
+  const consoleBounds = useCallback(
+    () => ({ min: PANEL_LIMITS.console.min, max: Math.max(PANEL_LIMITS.console.min, window.innerHeight * PANEL_LIMITS.console.maxShare) }),
+    [],
+  );
+
+  const workspaceStyle = {
+    ...(panelSizes.library !== undefined && { '--library-width': `${panelSizes.library}px` }),
+    ...(panelSizes.inspector !== undefined && { '--inspector-width': `${panelSizes.inspector}px` }),
+  } as CSSProperties;
+  const consoleStyle = (panelSizes.console !== undefined ? { '--console-height': `${panelSizes.console}px` } : {}) as CSSProperties;
+
   return (
     <div className={styles.page}>
       <DesignerToolbar
@@ -361,8 +398,17 @@ export function DesignerPage() {
         theme={theme}
         onThemeChange={setTheme}
       />
-      <div className={styles.workspace}>
-        <LibraryPanel items={LIBRARY} disabled={locked} onAdd={(type) => add(type)} />
+      <div ref={workspaceRef} className={styles.workspace} style={workspaceStyle}>
+        <LibraryPanel id={PANEL_IDS.library} items={LIBRARY} disabled={locked} onAdd={(type) => add(type)} />
+        <ResizeHandle
+          orientation="vertical"
+          controls={PANEL_IDS.library}
+          label="Ridimensiona la libreria"
+          grow={1}
+          bounds={libraryBounds}
+          onResize={(size) => setPanelSize('library', size)}
+          onReset={() => setPanelSize('library', undefined)}
+        />
         <main className={styles.canvas}>
           {locked && <div className={styles.lockBanner}>Simulazione in corso · modifica bloccata</div>}
           <DesignerCanvas
@@ -381,9 +427,27 @@ export function DesignerPage() {
           />
           {notice && <Notice {...notice} />}
         </main>
-        <InspectorPanel>{renderInspector()}</InspectorPanel>
+        <ResizeHandle
+          orientation="vertical"
+          controls={PANEL_IDS.inspector}
+          label="Ridimensiona il pannello dei dettagli"
+          grow={-1}
+          bounds={inspectorBounds}
+          onResize={(size) => setPanelSize('inspector', size)}
+          onReset={() => setPanelSize('inspector', undefined)}
+        />
+        <InspectorPanel id={PANEL_IDS.inspector}>{renderInspector()}</InspectorPanel>
       </div>
-      <div className={styles.console}>
+      <ResizeHandle
+        orientation="horizontal"
+        controls={PANEL_IDS.console}
+        label="Ridimensiona la console di stato"
+        grow={-1}
+        bounds={consoleBounds}
+        onResize={(size) => setPanelSize('console', size)}
+        onReset={() => setPanelSize('console', undefined)}
+      />
+      <div id={PANEL_IDS.console} className={styles.console} style={consoleStyle}>
         <EventConsole
           activeTab={consoleTab}
           events={buildConsoleEvents(sim.state)}

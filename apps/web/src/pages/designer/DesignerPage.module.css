@@ -11,7 +11,13 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 230px minmax(0, 1fr) clamp(360px, 28vw, 480px);
+  /* Le misure predefinite si possono sostituire trascinando i separatori (variabili impostate inline). */
+  --library-width: 230px;
+  --inspector-width: clamp(360px, 28vw, 480px);
+  /* Le colonne da 0 ospitano i separatori, che sporgono sui pannelli con margini negativi. */
+  grid-template-columns:
+    min(var(--library-width), 30%) 0 minmax(320px, 1fr) 0
+    min(var(--inspector-width), calc(100% - min(var(--library-width), 30%) - 320px));
 }
 
 .canvas {
@@ -34,7 +40,8 @@
 }
 
 .console {
-  flex: 0 0 220px;
+  --console-height: 220px;
+  flex: 0 0 min(var(--console-height), 60vh);
   min-height: 0;
   display: flex;
   flex-direction: column;
@@ -46,7 +53,8 @@
 
 @media (max-width: 1100px) {
   .workspace {
-    grid-template-columns: 200px minmax(0, 1fr) 300px;
+    --library-width: 200px;
+    --inspector-width: 300px;
   }
 }
 
@@ -55,8 +63,18 @@
     height: auto;
   }
 
+  /* Su schermi stretti i pannelli sono impilati: niente separatori. */
   .workspace {
     grid-template-columns: 1fr;
     grid-template-rows: auto 70vh auto;
+  }
+
+  .workspace > [role='separator'],
+  .page > [role='separator'] {
+    display: none;
+  }
+
+  .console {
+    flex-basis: 220px;
   }
 }
