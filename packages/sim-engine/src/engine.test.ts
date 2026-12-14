@@ -1,10 +1,10 @@
 import { createExampleDiagram, type Diagram, type MicroserviceNode } from '@ark-lab/architecture-model';
 import { describe, expect, it } from 'vitest';
 import { createSimState, fireTrigger, step, TICK_MS } from './engine';
-import { executeHandler } from './execute-handler';
-import type { HandlerExecutor, SimState } from './types';
+import { executeService } from './execute';
+import type { ExecutionRequest, HandlerExecutor, ServiceContext, SimState } from './types';
 
-const executor: HandlerExecutor = { run: executeHandler };
+const executor: HandlerExecutor = { run: executeService };
 
 async function run(diagram: Diagram, state: SimState, steps: number) {
   let s = state;
@@ -21,7 +21,7 @@ describe('simulazione del diagramma d’esempio', () => {
     expect(s.topicMessages.k1?.[0]?.message).toEqual({ id: 'T-1', importo: 120, stato: 'nuovo' });
     const texts = s.events.map((e) => e.text);
     expect(texts).toContain('notification-service: notification-service elabora T-1');
-    expect(texts).toContain('billing-service: billing-service elabora T-1');
+    expect(texts).toContain('billing-service: pagamento T-1: 201 autorizzato');
   });
 
   it('usa l’output errori sopra la soglia e non scrive nel database', async () => {
@@ -56,31 +56,56 @@ describe('simulazione del diagramma d’esempio', () => {
   });
 });
 
-describe('executeHandler', () => {
-  const base = { sharedCode: '', message: { a: 1 }, databases: { store: { k: 1 } }, outputs: ['out'] };
+describe('executeService: un solo microservizio', () => {
+  const service = (code: string, sharedCode = ''): ExecutionRequest => {
+    const ctx: ServiceContext = {
+      id: 's',
+      name: 'svc',
+      sharedCode,
+      handlers: { i1: code },
+      endpoints: [],
+      outputs: ['out'],
+      databases: { store: 'd' },
+      calls: {},
+    };
+    return { entry: { serviceId: 's', inputId: 'i1', inputName: 'in', message: { a: 1 } }, services: { s: ctx }, databases: { d: { k: 1 } } };
+  };
+  const errorOf = async (code: string) => (await executeService(service(code))).trace.find((t) => t.type === 'done')?.error;
 
   it('offre get, set, read e write sul database', async () => {
-    const r = await executeHandler({
-      ...base,
-      code: "(m, { db, emit }) => { const v = db.store.get('k'); db.store.set('k', v + 1); emit('out', db.store.read()); db.store.write({ nuovo: true }); }",
-    });
-    expect(r.error).toBeUndefined();
-    expect(r.emits).toEqual([{ output: 'out', message: { k: 2 } }]);
-    expect(r.databases.store).toEqual({ nuovo: true });
-    expect(r.operations).toEqual([
-      { database: 'store', op: 'set', key: 'k' },
-      { database: 'store', op: 'write' },
+    const r = await executeService(
+      service("(m, { db, emit }) => { const v = db.store.get('k'); db.store.set('k', v + 1); emit('out', db.store.read()); db.store.write({ nuovo: true }); }"),
+    );
+    expect(r.trace).toEqual([
+      { type: 'database', serviceId: 's', databaseId: 'd', database: 'store', op: 'set', key: 'k' },
+      { type: 'database', serviceId: 's', databaseId: 'd', database: 'store', op: 'write' },
+      { type: 'emit', serviceId: 's', output: 'out', message: { k: 2 } },
+      { type: 'done', serviceId: 's', label: 'svc.in' },
     ]);
+    expect(r.databases).toEqual({ d: { nuovo: true } });
   });
 
   it('segnala output inesistenti, errori di sintassi e codice che non è una funzione', async () => {
-    expect((await executeHandler({ ...base, code: "(m, { emit }) => emit('nope', m)" })).error).toContain('«nope» non esiste');
-    expect((await executeHandler({ ...base, code: '(m) => {' })).error).toContain('sintassi');
-    expect((await executeHandler({ ...base, code: '42' })).error).toContain('deve essere una funzione');
+    expect(await errorOf("(m, { emit }) => emit('nope', m)")).toContain('«nope» non esiste');
+    expect(await errorOf('(m) => {')).toContain('sintassi');
+    expect(await errorOf('42')).toContain('deve essere una funzione');
   });
 
   it('rende disponibile il codice comune', async () => {
-    const r = await executeHandler({ ...base, sharedCode: 'const K = 7;', code: "(m, { emit }) => emit('out', K)" });
-    expect(r.emits).toEqual([{ output: 'out', message: 7 }]);
+    const r = await executeService(service("(m, { emit }) => emit('out', K)", 'const K = 7;'));
+    expect(r.trace).toContainEqual({ type: 'emit', serviceId: 's', output: 'out', message: 7 });
+  });
+
+  it('non conferma scritture né messaggi se la funzione fallisce, ma conserva i log', async () => {
+    const r = await executeService(service("(m, { db, emit, log }) => { log('prima'); db.store.set('x', 1); emit('out', m); throw new Error('boom'); }"));
+    expect(r.trace).toEqual([
+      { type: 'log', serviceId: 's', text: 'prima' },
+      { type: 'done', serviceId: 's', label: 'svc.in', error: 'boom' },
+    ]);
+    expect(r.databases).toEqual({});
+  });
+
+  it('rifiuta le chiamate verso servizi non collegati', async () => {
+    expect(await errorOf("async (m, { http }) => { await http.get('altro', '/x'); }")).toContain('non è collegato a «altro»');
   });
 });

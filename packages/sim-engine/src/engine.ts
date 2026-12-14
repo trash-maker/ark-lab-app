@@ -7,9 +7,19 @@ import {
   type Diagram,
   type Json,
   type JsonObject,
+  type MicroserviceNode,
   type TriggerNode,
 } from '@ark-lab/architecture-model';
-import type { HandlerExecutor, SimEvent, SimEventKind, SimState, TimedMessage } from './types';
+import type {
+  ExecutionRequest,
+  HandlerExecutor,
+  ServiceContext,
+  SimEvent,
+  SimEventKind,
+  SimState,
+  TimedMessage,
+  TraceEntry,
+} from './types';
 
 /** Avanzamento del tempo simulato a ogni passo, in ms. */
 export const TICK_MS = 500;
@@ -161,45 +171,126 @@ async function deliver(diagram: Diagram, s: SimState, nodeId: string, portId: st
     return;
   }
 
-  const dbEdges = diagram.edges.filter((e) => e.kind === 'database' && e.source.nodeId === node.id);
-  const dbNodes = dbEdges
-    .map((e) => diagram.nodes.find((n) => n.id === e.target.nodeId))
-    .filter((n): n is DatabaseNode => n?.type === 'database');
-  const databases: Record<string, JsonObject> = {};
-  for (const db of dbNodes) databases[db.name] = databaseContent(s, db);
-
   const result = await executor.run({
-    code: node.handlers[portId] ?? '',
-    sharedCode: node.sharedCode,
-    message,
-    databases,
-    outputs: node.outputs.map((o) => o.name),
+    entry: { serviceId: node.id, inputId: portId, inputName, message },
+    ...executionScope(diagram, s, node.id),
   });
 
-  for (const line of result.logs) addEvent(s, 'log', `${node.name}: ${line}`, node.id);
   if (result.error) {
     s.nodeErrors[node.id] = result.error;
     addEvent(s, 'error', `${node.name}.${inputName}: ${result.error}`, node.id);
     return;
   }
-  delete s.nodeErrors[node.id];
+  applyTrace(diagram, s, result.trace);
+  Object.assign(s.databases, result.databases);
+}
 
-  const touched = new Set(result.operations.map((op) => op.database));
-  for (const db of dbNodes) {
-    const updated = result.databases[db.name];
-    if (updated && touched.has(db.name)) s.databases[db.id] = updated;
+const nodeName = (diagram: Diagram, id: string) => diagram.nodes.find((n) => n.id === id)?.name ?? '?';
+
+/**
+ * Microservizi e database che un'esecuzione può raggiungere partendo da un microservizio:
+ * lui stesso e, seguendo i collegamenti REST, tutti i servizi che può chiamare direttamente o indirettamente.
+ */
+export function executionScope(diagram: Diagram, s: SimState, serviceId: string): Pick<ExecutionRequest, 'services' | 'databases'> {
+  const services: Record<string, ServiceContext> = {};
+  const databases: Record<string, JsonObject> = {};
+  const pending = [serviceId];
+  while (pending.length > 0) {
+    const id = pending.pop()!;
+    const node = diagram.nodes.find((n): n is MicroserviceNode => n.id === id && n.type === 'microservice');
+    if (!node || services[id]) continue;
+    const context: ServiceContext = {
+      id,
+      name: node.name,
+      sharedCode: node.sharedCode,
+      handlers: node.handlers,
+      endpoints: node.endpoints,
+      outputs: node.outputs.map((o) => o.name),
+      databases: {},
+      calls: {},
+    };
+    for (const edge of diagram.edges) {
+      if (edge.source.nodeId !== id) continue;
+      const target = diagram.nodes.find((n) => n.id === edge.target.nodeId);
+      if (edge.kind === 'database' && target?.type === 'database') {
+        context.databases[target.name] = target.id;
+        databases[target.id] = databaseContent(s, target);
+      } else if (edge.kind === 'rest' && target?.type === 'microservice') {
+        context.calls[target.name] = target.id;
+        pending.push(target.id);
+      }
+    }
+    services[id] = context;
   }
-  for (const op of result.operations) {
-    const db = dbNodes.find((d) => d.name === op.database);
-    const edge = db && dbEdges.find((e) => e.target.nodeId === db.id);
-    if (edge) s.edgeActivity[edge.id] = s.time;
-    addEvent(s, 'database', `${node.name} → ${op.database}.${op.op}(${op.key !== undefined ? JSON.stringify(op.key) : '…'})`, node.id);
-  }
-  for (const out of result.emits) {
-    const port = node.outputs.find((o) => o.name === out.output);
-    if (port) emitFrom(diagram, s, node, port.id, out.message);
+  return { services, databases };
+}
+
+/** Riporta nello stato della simulazione i passi di un'esecuzione, nell'ordine in cui sono avvenuti. */
+function applyTrace(diagram: Diagram, s: SimState, trace: TraceEntry[]) {
+  const restEdge = (from: string, to: string) => diagram.edges.find((e) => e.kind === 'rest' && e.source.nodeId === from && e.target.nodeId === to);
+  for (const step of trace) {
+    switch (step.type) {
+      case 'log':
+        addEvent(s, 'log', `${nodeName(diagram, step.serviceId)}: ${step.text}`, step.serviceId);
+        break;
+      case 'request': {
+        const edge = restEdge(step.from, step.to);
+        if (edge) s.edgeActivity[edge.id] = s.time;
+        addEvent(s, 'rest', `${nodeName(diagram, step.from)} → ${nodeName(diagram, step.to)}  ${step.method} ${step.path}${step.method === 'GET' || step.method === 'DELETE' ? '' : `  ${short(step.body)}`}`, step.from);
+        break;
+      }
+      case 'response': {
+        const edge = restEdge(step.from, step.to);
+        if (edge) {
+          s.edgeActivity[edge.id] = s.time;
+          const exchange: Json = { richiesta: `${step.method} ${step.path}`, body: step.requestBody, status: step.status, risposta: step.body };
+          s.edgeMessages[edge.id] = pushTimed(s.edgeMessages[edge.id], { time: s.time, message: exchange }, MAX_EDGE_MESSAGES);
+        }
+        const status = [step.status, HTTP_STATUS[step.status]].filter(Boolean).join(' ');
+        addEvent(s, 'rest', `${nodeName(diagram, step.to)} → ${nodeName(diagram, step.from)}  ${status}  ${short(step.body)}`, step.to);
+        break;
+      }
+      case 'database': {
+        const edge = diagram.edges.find((e) => e.kind === 'database' && e.source.nodeId === step.serviceId && e.target.nodeId === step.databaseId);
+        if (edge) s.edgeActivity[edge.id] = s.time;
+        addEvent(s, 'database', `${nodeName(diagram, step.serviceId)} → ${step.database}.${step.op}(${step.key !== undefined ? JSON.stringify(step.key) : '…'})`, step.serviceId);
+        break;
+      }
+      case 'emit': {
+        const node = diagram.nodes.find((n): n is MicroserviceNode => n.id === step.serviceId && n.type === 'microservice');
+        const port = node?.outputs.find((o) => o.name === step.output);
+        if (node && port) emitFrom(diagram, s, node, port.id, step.message);
+        break;
+      }
+      case 'done':
+        if (step.error) {
+          s.nodeErrors[step.serviceId] = step.error;
+          addEvent(s, 'error', `${step.label}: ${step.error}`, step.serviceId);
+        } else {
+          delete s.nodeErrors[step.serviceId];
+        }
+        break;
+    }
   }
 }
+
+/** Testo dei codici di stato HTTP più comuni, per il registro eventi. */
+const HTTP_STATUS: Record<number, string> = {
+  200: 'OK',
+  201: 'Created',
+  202: 'Accepted',
+  204: 'No Content',
+  400: 'Bad Request',
+  401: 'Unauthorized',
+  403: 'Forbidden',
+  404: 'Not Found',
+  405: 'Method Not Allowed',
+  409: 'Conflict',
+  422: 'Unprocessable Entity',
+  500: 'Internal Server Error',
+  501: 'Not Implemented',
+  503: 'Service Unavailable',
+};
 
 /** Numero di messaggi in coda per componente. */
 export function queuedByNode(state: SimState): Record<string, number> {
