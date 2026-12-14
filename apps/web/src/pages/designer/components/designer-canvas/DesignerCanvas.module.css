@@ -5,6 +5,11 @@
   background: var(--color-surface);
 }
 
+/* React Flow segue il tema del sistema: l'app è solo chiara. */
+.canvas :global(.react-flow) {
+  color-scheme: light;
+}
+
 .canvas :global(.react-flow__edge-textbg) {
   fill: #fff;
 }

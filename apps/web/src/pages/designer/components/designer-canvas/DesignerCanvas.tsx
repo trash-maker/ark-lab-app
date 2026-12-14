@@ -84,7 +84,7 @@ function Canvas(props: DesignerCanvasProps) {
   useEffect(() => {
     if (initialized && !fitted.current) {
       fitted.current = true;
-      void flow.fitView({ padding: 0.12 });
+      void flow.fitView({ padding: '6%' });
     }
   }, [initialized, flow]);
 
