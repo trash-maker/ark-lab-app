@@ -23,7 +23,7 @@ export function Header({ brand, brandHref, links, theme, onThemeChange }: Header
         <nav aria-label="Navigazione principale">
           <ul className={styles.links}>
             {links.map((link) => (
-              <li key={link.label}>
+              <li key={link.label} className={link.to === undefined ? styles.anchor : undefined}>
                 {link.to !== undefined ? (
                   <Link to={link.to} className={styles.cta}>
                     {link.label}

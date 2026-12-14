@@ -1,0 +1,107 @@
+.section {
+  padding: 5rem 1.5rem;
+  scroll-margin-top: 4rem;
+}
+
+.inner {
+  max-width: var(--max-width);
+  margin: 0 auto;
+}
+
+.header {
+  max-width: 640px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin-top: 0.75rem;
+  color: var(--color-muted);
+  font-size: 1.0625rem;
+}
+
+.rows {
+  margin-top: 3.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 5rem;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 3rem;
+  align-items: center;
+}
+
+/* Righe alternate: nelle righe pari il media sta a sinistra, sempre nella colonna larga. */
+.row:nth-child(even) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
+
+.row:nth-child(even) .text {
+  order: 2;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.index {
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-primary-text);
+}
+
+.itemTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.description {
+  color: var(--color-muted);
+  font-size: 1.0625rem;
+}
+
+.media {
+  min-width: 0;
+}
+
+@media (max-width: 860px) {
+  .rows {
+    gap: 3.5rem;
+  }
+
+  .row,
+  .row:nth-child(even) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .row:nth-child(even) .text {
+    order: 0;
+  }
+
+  .itemTitle {
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .section {
+    padding: 3.5rem 1rem;
+  }
+
+  .title {
+    font-size: 1.625rem;
+  }
+}

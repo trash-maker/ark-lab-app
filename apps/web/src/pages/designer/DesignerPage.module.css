@@ -11,7 +11,7 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: 230px minmax(0, 1fr) 360px;
+  grid-template-columns: 230px minmax(0, 1fr) clamp(360px, 28vw, 480px);
 }
 
 .canvas {

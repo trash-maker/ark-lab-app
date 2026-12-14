@@ -2,14 +2,31 @@ import { useHref, useNavigate } from 'react-router-dom';
 import { Footer } from '@/components/footer';
 import { Header, type NavLink } from '@/components/header';
 import { routes } from '@/routes';
+import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { useTheme } from '@/theme';
+import buildDarkMp4 from './assets/demo-build-dark.mp4';
+import buildDarkPoster from './assets/demo-build-dark.webp';
+import buildLightMp4 from './assets/demo-build-light.mp4';
+import buildLightPoster from './assets/demo-build-light.webp';
+import simDarkMp4 from './assets/demo-sim-dark.mp4';
+import simDarkPoster from './assets/demo-sim-dark.webp';
+import simLightMp4 from './assets/demo-sim-light.mp4';
+import simLightPoster from './assets/demo-sim-light.webp';
+import codeDark from './assets/shot-code-dark.webp';
+import codeLight from './assets/shot-code-light.webp';
+import runDark from './assets/shot-run-dark.webp';
+import runLight from './assets/shot-run-light.webp';
+import { BrowserFrame } from './components/browser-frame';
 import { CtaBanner } from './components/cta-banner';
+import { DemoVideo } from './components/demo-video';
 import { FeatureList, type Feature } from './components/feature-list';
 import { Hero } from './components/hero';
 import { HowItWorks, type Step } from './components/how-it-works';
+import { Showcase, type ShowcaseItem } from './components/showcase';
 import styles from './HomePage.module.css';
 
 const NAV_LINKS: NavLink[] = [
+  { label: 'Demo', href: '#demo' },
   { label: 'Funzionalità', href: '#features' },
   { label: 'Come funziona', href: '#how' },
   { label: 'Apri il designer', to: routes.designer },
@@ -61,11 +78,67 @@ const STEPS: Step[] = [
   { title: 'Simula', description: 'Premi Avvia e segui eventi, messaggi e dati nella console.' },
 ];
 
+/** Media della landing, registrati dal designer in tema chiaro e scuro. */
+const MEDIA = {
+  light: { sim: [simLightMp4, simLightPoster], build: [buildLightMp4, buildLightPoster], code: codeLight, run: runLight },
+  dark: { sim: [simDarkMp4, simDarkPoster], build: [buildDarkMp4, buildDarkPoster], code: codeDark, run: runDark },
+} as const;
+
+/** Dimensioni intrinseche dei media, per riservare lo spazio prima del caricamento. */
+const VIDEO_SIZE = { width: 1600, height: 900 };
+const CODE_SIZE = { width: 890, height: 604 };
+const RUN_SIZE = { width: 1844, height: 1242 };
+const APP_URL = 'trash-maker.github.io/ark-lab-app/designer';
+
 export function HomePage() {
   const navigate = useNavigate();
-  const { theme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const homeHref = useHref(routes.home);
   const openDesigner = () => navigate(routes.designer);
+  const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const media = MEDIA[resolvedTheme];
+
+  const showcase: ShowcaseItem[] = [
+    {
+      id: 'build',
+      title: 'Componi e collega',
+      description:
+        'Trascina un microservizio dalla libreria, collegalo al topic e al database, scrivi la sua funzione e invia un ordine: in mezzo minuto il flusso è completo.',
+      media: (
+        <BrowserFrame url={APP_URL}>
+          <DemoVideo
+            src={media.build[0]}
+            poster={media.build[1]}
+            label="Demo: un nuovo microservizio viene aggiunto, collegato al topic e al database, programmato e messo alla prova."
+            autoPlay={!reducedMotion}
+            {...VIDEO_SIZE}
+          />
+        </BrowserFrame>
+      ),
+    },
+    {
+      id: 'code',
+      title: 'Una funzione per ogni input',
+      description:
+        'Ogni ingresso ha la sua funzione JavaScript, con emit, db e log a disposizione, più una scheda di codice comune. Un ingresso senza funzione ignora i messaggi: lo riconosci dal pallino tratteggiato.',
+      media: (
+        <BrowserFrame>
+          <img src={media.code} alt="L'editor JavaScript della funzione per l'input «ordini» di un microservizio." loading="lazy" {...CODE_SIZE} />
+        </BrowserFrame>
+      ),
+    },
+    {
+      id: 'run',
+      title: 'Guarda i messaggi scorrere',
+      description:
+        'Avvia la simulazione: i collegamenti attraversati si animano, i contatori crescono e la console mostra eventi, code dei topic e contenuto dei database.',
+      media: (
+        <BrowserFrame url={APP_URL}>
+          <img src={media.run} alt="Il diagramma durante la simulazione, con il numero di messaggi su ogni collegamento." loading="lazy" {...RUN_SIZE} />
+        </BrowserFrame>
+      ),
+    },
+  ];
 
   return (
     <div className={styles.page}>
@@ -78,7 +151,19 @@ export function HomePage() {
           secondaryCtaLabel="Come funziona"
           onPrimaryCta={openDesigner}
           onSecondaryCta={() => document.getElementById('how')?.scrollIntoView({ behavior: 'smooth' })}
+          media={
+            <BrowserFrame url={APP_URL}>
+              <DemoVideo
+                src={media.sim[0]}
+                poster={media.sim[1]}
+                label="Demo: la simulazione dell'esempio ordini, con i messaggi che attraversano microservizi, topic e database."
+                autoPlay={!reducedMotion}
+                {...VIDEO_SIZE}
+              />
+            </BrowserFrame>
+          }
         />
+        <Showcase id="demo" title="Guardalo in azione" subtitle="Dal foglio bianco a un flusso funzionante, senza installare nulla." items={showcase} />
         <FeatureList id="features" title="Cosa puoi fare" features={FEATURES} />
         <HowItWorks id="how" title="Come funziona" steps={STEPS} />
         <CtaBanner

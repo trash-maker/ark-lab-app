@@ -2,7 +2,7 @@
 
 Designer e simulatore di architetture a eventi in React + TypeScript, in un monorepo gestito con [Turborepo](https://turbo.build/repo).
 
-- **Landing** (`/`): presenta il progetto.
+- **Landing** (`/`): presenta il progetto con video e screenshot del designer in uso (in tema chiaro e scuro).
 - **Designer** (`/designer`): diagramma con microservizi, topic, database e trigger presi da una libreria.
   Ogni ingresso di un microservizio ha la sua funzione JavaScript; un ingresso senza funzione ignora i messaggi.
   La simulazione esegue il codice in un Web Worker con un timeout di 1 s.
@@ -56,6 +56,7 @@ La webapp è pubblicata su GitHub Pages: <https://trash-maker.github.io/ark-lab-
 src/
 ├── App.tsx                      # definizione del routing
 ├── routes.ts                    # percorsi delle pagine
+├── hooks/                       # hook condivisi (es. useMediaQuery)
 ├── theme/                       # logica del tema (hook useTheme)
 ├── styles/global.css            # palette e token colore (light-dark)
 ├── components/                  # componenti dumb comuni a più pagine
@@ -73,12 +74,16 @@ src/
     │   └── components/          # canvas, nodi, libreria, inspector, console…
     ├── home/
     │   ├── HomePage.tsx         # page: stato, dati, logica
+    │   ├── assets/              # video e screenshot (generati, vedi sotto)
     │   └── components/          # componenti dumb usati solo da home
+    │       ├── browser-frame/
     │       ├── cta-banner/
+    │       ├── demo-video/
     │       ├── feature-card/
     │       ├── feature-list/
     │       ├── hero/
-    │       └── how-it-works/
+    │       ├── how-it-works/
+    │       └── showcase/
     └── not-found/
         ├── NotFoundPage.tsx
         └── components/
@@ -94,6 +99,18 @@ src/
 - Ogni componente vive nella sua cartella con `Componente.tsx`, `Componente.module.css` e un `index.ts` che lo esporta.
 - L'alias `@/` punta a `src/`.
 - I colori si usano solo tramite le variabili di `styles/global.css` (es. `var(--color-text)`, `var(--teal-700)`): ognuna ha il valore chiaro e quello scuro.
+
+## Media della landing
+
+I video (MP4 in loop, senza audio) e gli screenshot della landing si registrano dal designer con uno script, in tema chiaro e scuro.
+Servono Playwright con Chromium (`npx playwright install chromium`) e ffmpeg:
+
+```bash
+npm run preview                                  # in un altro terminale: build + anteprima su :4173
+node apps/web/scripts/record-landing-media.cjs   # registra da http://localhost:4173/
+```
+
+I file finiscono in `apps/web/src/pages/home/assets/`. Rigenerali quando l'interfaccia del designer cambia in modo visibile.
 
 ## Commit e release
 
