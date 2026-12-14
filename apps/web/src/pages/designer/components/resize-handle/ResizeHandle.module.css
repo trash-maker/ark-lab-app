@@ -1,0 +1,63 @@
+/* Area di presa larga 9 px centrata sul bordo tra i pannelli; la linea visibile compare al passaggio. */
+.handle {
+  position: relative;
+  z-index: 10;
+  flex: none;
+  touch-action: none;
+  outline: none;
+}
+
+.vertical {
+  width: 9px;
+  margin-inline: -4px -5px;
+  cursor: col-resize;
+}
+
+.horizontal {
+  height: 9px;
+  margin-block: -4px -5px;
+  cursor: row-resize;
+}
+
+.handle::after {
+  content: '';
+  position: absolute;
+  background: var(--color-primary);
+  opacity: 0;
+  transition: opacity 120ms ease 80ms;
+}
+
+.vertical::after {
+  inset: 0 3px;
+}
+
+.horizontal::after {
+  inset: 3px 0;
+}
+
+.handle:hover::after,
+.dragging::after {
+  opacity: 0.7;
+}
+
+.handle:focus-visible::after {
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+/* Durante il trascinamento: cursore di ridimensionamento ovunque e niente selezione del testo. */
+:global(html):has(.dragging.vertical) * {
+  cursor: col-resize !important;
+  user-select: none;
+}
+
+:global(html):has(.dragging.horizontal) * {
+  cursor: row-resize !important;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handle::after {
+    transition: none;
+  }
+}

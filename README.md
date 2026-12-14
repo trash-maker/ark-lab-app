@@ -25,6 +25,8 @@ Webapp in React + TypeScript, in un monorepo gestito con [Turborepo](https://tur
 - **Designer** (`/designer`): diagramma con microservizi, topic, database e trigger presi da una libreria.
   Ogni ingresso di un microservizio ha la sua funzione JavaScript; un ingresso senza funzione ignora i messaggi.
   La simulazione esegue il codice in un Web Worker con un timeout di 1 s.
+  Libreria, pannello dei dettagli e console di stato si ridimensionano trascinando il bordo
+  (o con le frecce sul separatore; doppio clic o Invio per la misura predefinita) e le misure restano salvate.
   Il diagramma si salva nel browser (localStorage) e si importa o esporta in JSON.
   Si esporta anche in formato [draw.io](https://www.drawio.com/) (`.drawio`), da aprire e ritoccare in diagrams.net:
   ogni componente mantiene colori e porte, i collegamenti partono e arrivano sulla porta giusta,

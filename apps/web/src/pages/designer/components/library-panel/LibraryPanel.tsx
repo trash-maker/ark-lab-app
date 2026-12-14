@@ -13,18 +13,19 @@ export interface LibraryItem {
 
 export interface LibraryPanelProps {
   items: LibraryItem[];
+  id?: string;
   disabled: boolean;
   onAdd: (type: NodeType) => void;
 }
 
-export function LibraryPanel({ items, disabled, onAdd }: LibraryPanelProps) {
+export function LibraryPanel({ id, items, disabled, onAdd }: LibraryPanelProps) {
   const handleDragStart = (type: NodeType) => (event: DragEvent) => {
     event.dataTransfer.setData(LIBRARY_DRAG_TYPE, type);
     event.dataTransfer.effectAllowed = 'copy';
   };
 
   return (
-    <aside className={styles.panel} aria-label="Libreria componenti">
+    <aside id={id} className={styles.panel} aria-label="Libreria componenti">
       <h2 className={styles.title}>Libreria</h2>
       <p className={styles.help}>Clicca o trascina sul canvas</p>
       <ul className={styles.list}>
