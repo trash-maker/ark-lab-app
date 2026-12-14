@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { validateConnection } from './connections';
 import { exportDrawio } from './drawio';
 import { createExampleDiagram } from './example';
-import { endpointTemplate } from './factory';
+import { callSnippet, endpointTemplate, handlerTemplate, restTargets } from './factory';
 import { addEndpoint, addNode, removeEndpoint, setHandler, updateEndpoint } from './operations';
 import { endpointLabel, endpointPathError, getPorts } from './ports';
 import { parseDiagram, serializeDiagram } from './serialization';
@@ -14,24 +14,48 @@ const ms = (d: ReturnType<typeof createExampleDiagram>, id: string) => d.nodes.f
 describe('chiamate REST nel modello', () => {
   const d = createExampleDiagram();
 
-  it('ogni microservizio ha API REST e client REST', () => {
-    const ports = getPorts(ms(d, 'm2')).map((p) => `${p.id}:${p.direction}`);
-    expect(ports).toContain('api:api');
-    expect(ports).toContain('http:http');
+  it('gli endpoint sono porte a sinistra, «chiamate REST» a destra', () => {
+    const ports = getPorts(ms(d, 'm4')).map((p) => `${p.id}:${p.direction}:${p.name}`);
+    expect(ports).toContain('r1:endpoint:POST /pagamenti');
+    expect(ports).toContain('r2:endpoint:GET /pagamenti/:ordine');
+    expect(ports).toContain('http:http:chiamate REST');
+    expect(ports.some((p) => p.startsWith('api:'))).toBe(false);
   });
 
-  it('collega client REST → API REST, normalizzando il verso', () => {
-    const expected = { ok: true, edge: { kind: 'rest', source: ref('m2', 'http'), target: ref('m1', 'api') } };
-    expect(validateConnection(d, ref('m2', 'http'), ref('m1', 'api'))).toEqual(expected);
-    expect(validateConnection(d, ref('m1', 'api'), ref('m2', 'http'))).toEqual(expected);
+  it('collega «chiamate REST» → endpoint, normalizzando il verso', () => {
+    const expected = { ok: true, edge: { kind: 'rest', source: ref('m2', 'http'), target: ref('m4', 'r2') } };
+    expect(validateConnection(d, ref('m2', 'http'), ref('m4', 'r2'))).toEqual(expected);
+    expect(validateConnection(d, ref('m4', 'r2'), ref('m2', 'http'))).toEqual(expected);
   });
 
   it('rifiuta le chiamate REST verso porte di altro tipo, a sé stessi e duplicate', () => {
     expect(validateConnection(d, ref('m2', 'http'), ref('m1', 'i1')).ok).toBe(false);
     expect(validateConnection(d, ref('m2', 'http'), ref('m3', 'http')).ok).toBe(false);
-    expect(validateConnection(d, ref('m2', 'api'), ref('d1', 'db')).ok).toBe(false);
-    expect(validateConnection(d, ref('m2', 'http'), ref('m2', 'api')).ok).toBe(false);
-    expect(validateConnection(d, ref('m3', 'http'), ref('m4', 'api'))).toEqual({ ok: false, reason: 'Questo collegamento esiste già.' });
+    expect(validateConnection(d, ref('m4', 'r1'), ref('d1', 'db')).ok).toBe(false);
+    expect(validateConnection(d, ref('m4', 'r1'), ref('m3', 'o1')).ok).toBe(false);
+    expect(validateConnection(d, ref('m4', 'http'), ref('m4', 'r1')).ok).toBe(false);
+    expect(validateConnection(d, ref('m3', 'http'), ref('m4', 'r1'))).toEqual({ ok: false, reason: 'Questo collegamento esiste già.' });
+  });
+
+  it('elimina con l’endpoint anche le chiamate REST collegate', () => {
+    const next = removeEndpoint(d, 'm4', 'r1');
+    expect(next.edges.some((e) => e.id === 'e8')).toBe(false);
+    expect(next.edges).toHaveLength(d.edges.length - 1);
+    const renamed = updateEndpoint(d, 'm4', 'r1', { path: '/pagamenti-nuovi' });
+    expect(renamed.edges.find((e) => e.id === 'e8')?.target).toEqual(ref('m4', 'r1'));
+  });
+
+  it('suggerisce il codice per chiamare gli endpoint collegati', () => {
+    expect(restTargets(d, 'm3').map((t) => `${t.service} ${t.endpoint.method} ${t.endpoint.path}`)).toEqual(['payment-gateway POST /pagamenti']);
+    expect(callSnippet('payment-gateway', { method: 'POST', path: '/pagamenti' })).toBe(
+      "const res = await http.post('payment-gateway', '/pagamenti', { /* corpo */ });",
+    );
+    expect(callSnippet('payment-gateway', { method: 'GET', path: '/pagamenti/:ordine' })).toBe(
+      "const res = await http.get('payment-gateway', `/pagamenti/${encodeURIComponent(ordine)}`);",
+    );
+    const code = handlerTemplate(ms(d, 'm3'), 'in', restTargets(d, 'm3'));
+    expect(code).toContain("  // const res = await http.post('payment-gateway', '/pagamenti'");
+    expect(endpointTemplate({ method: 'GET', path: '/x' })).not.toContain('//');
   });
 
   it('aggiunge, modifica ed elimina endpoint con la loro funzione', () => {
@@ -65,7 +89,9 @@ describe('chiamate REST nel modello', () => {
 
   it('rilegge i diagrammi salvati prima degli endpoint REST', () => {
     const old = JSON.parse(serializeDiagram(d)) as { nodes: Record<string, unknown>[] };
-    for (const n of old.nodes) delete n.endpoints;
+    const before = old as { nodes: Record<string, unknown>[]; edges: { kind: string }[] };
+    for (const n of before.nodes) delete n.endpoints;
+    before.edges = before.edges.filter((e) => e.kind !== 'rest');
     const parsed = parseDiagram(JSON.stringify(old));
     expect(ms(parsed, 'm1').endpoints).toEqual([]);
     expect(ms(parsed, 'm4').endpoints).toEqual([]);
@@ -77,11 +103,19 @@ describe('chiamate REST nel modello', () => {
     expect(() => parseDiagram(JSON.stringify(bad))).toThrow('endpoint');
   });
 
-  it('esporta in draw.io API, client, endpoint e chiamate REST', () => {
+  it('rifiuta chiamate REST verso endpoint inesistenti', () => {
+    const bad = JSON.parse(serializeDiagram(d)) as { edges: { id: string; target: { portId: string } }[] };
+    bad.edges.find((e) => e.id === 'e8')!.target.portId = 'api';
+    expect(() => parseDiagram(JSON.stringify(bad))).toThrow('endpoint esistente');
+  });
+
+  it('esporta in draw.io endpoint e chiamate REST come rombi', () => {
     const xml = exportDrawio(d);
-    expect(xml).toContain('id="p-m4-api"');
-    expect(xml).toContain('id="p-m3-http"');
-    expect(xml).toMatch(/id="e-e8"[^>]*strokeColor=#0284c7[^>]*source="p-m3-http" target="p-m4-api"/);
+    expect(xml).not.toContain('p-m4-api');
+    expect(xml).toMatch(/<mxCell style="[^"]*shape=rhombus[^"]*"[^>]*>[^]*?<\/mxCell><\/UserObject>/);
+    expect(xml).toMatch(/id="p-m4-r1"/);
+    expect(xml).toMatch(/id="p-m3-http"/);
+    expect(xml).toMatch(/id="e-e8"[^>]*strokeColor=#0284c7[^>]*source="p-m3-http" target="p-m4-r1"/);
     expect(xml).toContain('&lt;b&gt;POST&lt;/b&gt; /pagamenti');
   });
 });

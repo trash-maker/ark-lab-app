@@ -1,4 +1,4 @@
-import type { ArchitectureNode, Endpoint, MicroserviceNode, NodeType, Position } from './types';
+import type { ArchitectureNode, Diagram, Endpoint, MicroserviceNode, NodeType, Position } from './types';
 
 export const NODE_TYPE_LABELS: Record<NodeType, string> = {
   microservice: 'Microservizio',
@@ -43,23 +43,66 @@ export function nextPortId(node: MicroserviceNode, kind: 'inputs' | 'outputs' | 
   return `${prefix}${k}`;
 }
 
+/** Un endpoint raggiungibile con una chiamata REST. */
+export interface RestTarget {
+  edgeId: string;
+  service: string;
+  endpoint: Endpoint;
+}
+
+/** Endpoint collegati a «chiamate REST» di un microservizio, nell'ordine dei collegamenti. */
+export function restTargets(diagram: Diagram, nodeId: string): RestTarget[] {
+  const targets: RestTarget[] = [];
+  for (const edge of diagram.edges) {
+    if (edge.kind !== 'rest' || edge.source.nodeId !== nodeId) continue;
+    const callee = diagram.nodes.find((n) => n.id === edge.target.nodeId);
+    if (callee?.type !== 'microservice') continue;
+    const endpoint = callee.endpoints.find((e) => e.id === edge.target.portId);
+    if (endpoint) targets.push({ edgeId: edge.id, service: callee.name, endpoint });
+  }
+  return targets;
+}
+
+const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
+
+/**
+ * Codice che chiama un endpoint, es.
+ * `const res = await http.get('payment-gateway', `/pagamenti/${encodeURIComponent(ordine)}`);`
+ * I parametri del percorso diventano variabili omonime; POST, PUT e PATCH hanno un corpo d'esempio.
+ */
+export function callSnippet(service: string, endpoint: Pick<Endpoint, 'method' | 'path'>): string {
+  const params = endpoint.path.includes('/:');
+  const path = params
+    ? '`' + endpoint.path.replace(/:([A-Za-z_]\w*)/g, (_, name: string) => '${encodeURIComponent(' + name + ')}') + '`'
+    : `'${endpoint.path}'`;
+  const body = BODY_METHODS.has(endpoint.method) ? ', { /* corpo */ }' : '';
+  return `const res = await http.${endpoint.method.toLowerCase()}('${service}', ${path}${body});`;
+}
+
+function callHints(calls: RestTarget[]): string[] {
+  if (!calls.length) return [];
+  return ['  // Chiamate REST collegate:', ...calls.map((c) => `  // ${callSnippet(c.service, c.endpoint)}`)];
+}
+
 /** Codice di partenza per la funzione di un input. */
-export function handlerTemplate(node: MicroserviceNode, inputName: string): string {
+export function handlerTemplate(node: MicroserviceNode, inputName: string, calls: RestTarget[] = []): string {
   const output = node.outputs[0]?.name ?? 'out';
   return [
     'async (message, { emit, db, http, log }) => {',
     `  log('${inputName}: ricevuto ' + JSON.stringify(message));`,
+    ...callHints(calls),
     `  emit('${output}', message);`,
     '}',
   ].join('\n');
 }
 
 /** Codice di partenza per la funzione di un endpoint REST. */
-export function endpointTemplate(endpoint: Pick<Endpoint, 'method' | 'path'>): string {
+export function endpointTemplate(endpoint: Pick<Endpoint, 'method' | 'path'>, calls: RestTarget[] = []): string {
   const created = endpoint.method === 'POST';
   return [
     'async (request, { db, emit, http, log }) => {',
     `  log('${endpoint.method} ' + request.path + ' ' + JSON.stringify(request.body));`,
+    ...callHints(calls),
     `  return { status: ${created ? 201 : 200}, body: { ok: true, params: request.params } };`,
     '}',
   ].join('\n');

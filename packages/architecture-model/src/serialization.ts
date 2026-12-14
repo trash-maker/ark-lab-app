@@ -59,6 +59,14 @@ export function parseDiagram(text: string): Diagram {
     if (!ids.has(String(e.source.nodeId)) || !ids.has(String(e.target.nodeId))) {
       throw new Error('Un collegamento punta a un componente inesistente.');
     }
+    if (e.kind === 'rest') {
+      const { source, target } = e;
+      const callee = (data.nodes as Record<string, unknown>[]).find((n) => n.id === target.nodeId);
+      const endpoints = Array.isArray(callee?.endpoints) ? (callee.endpoints as Record<string, unknown>[]) : [];
+      if (source.portId !== 'http' || !endpoints.some((ep) => ep.id === target.portId)) {
+        throw new Error('Una chiamata REST deve partire da «chiamate REST» e arrivare a un endpoint esistente.');
+      }
+    }
   }
   return data as unknown as Diagram;
 }

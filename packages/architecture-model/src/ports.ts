@@ -4,12 +4,15 @@ import type { ArchitectureNode, MicroserviceNode } from './types';
 export const PORT_IN = 'in';
 export const PORT_OUT = 'out';
 export const PORT_DB = 'db';
-/** API REST di un microservizio: riceve le chiamate. */
-export const PORT_API = 'api';
-/** Client REST di un microservizio: fa le chiamate. */
+/** Chiamate REST di un microservizio (a destra): si collega agli endpoint degli altri. */
 export const PORT_HTTP = 'http';
 
-export type PortDirection = 'in' | 'out' | 'db' | 'api' | 'http';
+/**
+ * - `in` / `endpoint`: a sinistra, ciò che entra (messaggi, richieste REST);
+ * - `out` / `http`: a destra, ciò che esce (messaggi, chiamate REST);
+ * - `db`: in basso, l'accesso ai database.
+ */
+export type PortDirection = 'in' | 'out' | 'db' | 'endpoint' | 'http';
 
 export interface PortInfo {
   id: string;
@@ -23,10 +26,10 @@ export function getPorts(node: ArchitectureNode): PortInfo[] {
     case 'microservice':
       return [
         ...node.inputs.map((p) => ({ id: p.id, name: p.name, direction: 'in' as const })),
+        ...node.endpoints.map((e) => ({ id: e.id, name: endpointLabel(e), direction: 'endpoint' as const })),
         ...node.outputs.map((p) => ({ id: p.id, name: p.name, direction: 'out' as const })),
+        { id: PORT_HTTP, name: 'chiamate REST', direction: 'http' },
         { id: PORT_DB, name: 'database', direction: 'db' },
-        { id: PORT_API, name: 'API REST', direction: 'api' },
-        { id: PORT_HTTP, name: 'client REST', direction: 'http' },
       ];
     case 'topic':
       return [

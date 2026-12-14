@@ -112,11 +112,12 @@ export function updateEndpoint(d: Diagram, nodeId: string, endpointId: string, p
   return updateMicroservice(d, nodeId, (n) => ({ ...n, endpoints: n.endpoints.map((e) => (e.id === endpointId ? { ...e, ...patch } : e)) }));
 }
 
-/** Elimina un endpoint e la sua funzione. */
+/** Elimina un endpoint, la sua funzione e le chiamate REST collegate a lui. */
 export function removeEndpoint(d: Diagram, nodeId: string, endpointId: string): Diagram {
-  return updateMicroservice(d, nodeId, (n) => {
+  const next = updateMicroservice(d, nodeId, (n) => {
     const handlers = { ...n.handlers };
     delete handlers[endpointId];
     return { ...n, endpoints: n.endpoints.filter((e) => e.id !== endpointId), handlers };
   });
+  return { ...next, edges: next.edges.filter((e) => !(e.target.nodeId === nodeId && e.target.portId === endpointId)) };
 }
