@@ -3,6 +3,7 @@ import {
   addNode,
   addPort,
   createExampleDiagram,
+  exportDrawio,
   handlerTemplate,
   hasHandler,
   moveNode,
@@ -31,7 +32,7 @@ import { routes } from '@/routes';
 import { useTheme } from '@/theme';
 import { DatabaseForm } from './components/database-form';
 import { DesignerCanvas, type CanvasApi, type CanvasSelection } from './components/designer-canvas';
-import { DesignerToolbar } from './components/designer-toolbar';
+import { DesignerToolbar, type ExportFormat } from './components/designer-toolbar';
 import { EdgeDetails } from './components/edge-details';
 import { EventConsole, type ConsoleTab } from './components/event-console';
 import { InspectorHelp } from './components/inspector-help';
@@ -180,12 +181,15 @@ export function DesignerPage() {
     }
   };
 
-  const exportFile = () => {
-    const blob = new Blob([serializeDiagram(diagram)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
+  const exportFile = (format: ExportFormat) => {
+    const [content, extension, type] =
+      format === 'drawio'
+        ? [exportDrawio(diagram), 'drawio', 'application/vnd.jgraph.mxfile']
+        : [serializeDiagram(diagram), 'json', 'application/json'];
+    const url = URL.createObjectURL(new Blob([content], { type }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${diagram.name.trim().replace(/[^\w.-]+/g, '-') || 'diagramma'}.json`;
+    link.download = `${diagram.name.trim().replace(/[^\w.-]+/g, '-') || 'diagramma'}.${extension}`;
     link.click();
     URL.revokeObjectURL(url);
   };

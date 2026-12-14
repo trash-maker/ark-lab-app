@@ -2,6 +2,7 @@ import type { ChangeEvent } from 'react';
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ThemeToggle, type ThemeOption } from '@/components/theme-toggle';
+import { ExportMenu, type ExportFormat } from './ExportMenu';
 import styles from './DesignerToolbar.module.css';
 
 export interface DesignerToolbarProps {
@@ -14,7 +15,7 @@ export interface DesignerToolbarProps {
   speeds: number[];
   onNameChange: (name: string) => void;
   onImportFile: (file: File) => void;
-  onExport: () => void;
+  onExport: (format: ExportFormat) => void;
   onLoadExample: () => void;
   onToggleRunning: () => void;
   onStep: () => void;
@@ -63,9 +64,7 @@ export function DesignerToolbar(props: DesignerToolbarProps) {
           Importa
         </button>
         <input ref={fileRef} type="file" accept="application/json,.json" className="srOnly" tabIndex={-1} onChange={handleFile} aria-hidden="true" />
-        <button type="button" className={styles.button} onClick={props.onExport}>
-          Esporta
-        </button>
+        <ExportMenu onExport={props.onExport} />
         <button type="button" className={styles.button} onClick={props.onLoadExample} disabled={props.locked}>
           Esempio
         </button>
