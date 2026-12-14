@@ -1,6 +1,12 @@
 # Ark Lab
 
-Landing page in React + TypeScript, in un monorepo gestito con [Turborepo](https://turbo.build/repo).
+Designer e simulatore di architetture a eventi in React + TypeScript, in un monorepo gestito con [Turborepo](https://turbo.build/repo).
+
+- **Landing** (`/`): presenta il progetto.
+- **Designer** (`/designer`): diagramma con microservizi, topic, database e trigger presi da una libreria.
+  Ogni ingresso di un microservizio ha la sua funzione JavaScript; un ingresso senza funzione ignora i messaggi.
+  La simulazione esegue il codice in un Web Worker con un timeout di 1 s.
+  Il diagramma si salva nel browser (localStorage) e si importa o esporta in JSON.
 
 ## Requisiti
 
@@ -14,6 +20,7 @@ npm install          # installa le dipendenze di tutti i workspace
 npm run dev          # avvia il dev server (Vite) di apps/web
 npm run build        # typecheck + build di produzione via turbo
 npm run typecheck    # solo controllo dei tipi
+npm test             # test (Vitest) dei pacchetti
 npm run preview      # build + anteprima della build di produzione
 ```
 
@@ -35,6 +42,8 @@ La webapp è pubblicata su GitHub Pages: <https://trash-maker.github.io/ark-lab-
 ├── apps/
 │   └── web/                     # webapp React (Vite)
 ├── packages/
+│   ├── architecture-model/      # tipi, validazione e operazioni del diagramma
+│   ├── sim-engine/              # motore di simulazione (TypeScript puro)
 │   └── tsconfig/                # configurazioni TypeScript condivise
 ├── turbo.json                   # pipeline dei task
 └── package.json                 # workspaces npm
@@ -49,15 +58,23 @@ src/
 ├── components/                  # componenti dumb comuni a più pagine
 │   ├── button/
 │   ├── footer/
+│   ├── form-field/
 │   └── header/
 └── pages/
+    ├── designer/
+    │   ├── DesignerPage.tsx     # page: selezione, modifiche, simulazione
+    │   ├── hooks/               # stato del diagramma e della simulazione
+    │   ├── lib/                 # conversione modello → canvas/console
+    │   ├── sim/                 # Web Worker che esegue le funzioni
+    │   └── components/          # canvas, nodi, libreria, inspector, console…
     ├── home/
     │   ├── HomePage.tsx         # page: stato, dati, logica
     │   └── components/          # componenti dumb usati solo da home
+    │       ├── cta-banner/
     │       ├── feature-card/
     │       ├── feature-list/
     │       ├── hero/
-    │       └── newsletter-form/
+    │       └── how-it-works/
     └── not-found/
         ├── NotFoundPage.tsx
         └── components/
