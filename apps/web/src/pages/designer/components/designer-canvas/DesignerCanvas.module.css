@@ -33,6 +33,27 @@
   background: var(--color-primary);
 }
 
+/* Porte senza collegamenti: nascoste finché il componente non è sotto il puntatore o selezionato,
+   o mentre si traccia un collegamento (così si vedono tutte le destinazioni possibili). */
+.canvas :global(.react-flow__handle.port-idle) {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.canvas :global(.react-flow__node:hover .react-flow__handle.port-idle),
+.canvas :global(.react-flow__node.selected .react-flow__handle.port-idle),
+.canvas :global(.react-flow__node:focus-visible .react-flow__handle.port-idle),
+.canvas :global(.react-flow__node:focus-within .react-flow__handle.port-idle),
+.connecting :global(.react-flow__handle.port-idle) {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas :global(.react-flow__handle.port-idle) {
+    transition: none;
+  }
+}
+
 .minimap {
   border: 1px solid var(--color-border);
   border-radius: 8px;

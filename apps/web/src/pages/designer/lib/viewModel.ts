@@ -24,9 +24,14 @@ export function buildCanvasNodes(
   onFire: (id: string) => void,
 ): CanvasNode[] {
   const queued = queuedByNode(sim);
+  const connectedPorts: Record<string, string[]> = {};
+  for (const e of diagram.edges) {
+    for (const end of [e.source, e.target]) (connectedPorts[end.nodeId] ??= []).push(end.portId);
+  }
   return diagram.nodes.map((n): CanvasNode => {
     const base = { id: n.id, position: n.position, selected: selection?.kind === 'node' && selection.id === n.id };
     const error = sim.nodeErrors[n.id];
+    const connected = connectedPorts[n.id] ?? [];
     switch (n.type) {
       case 'microservice':
         return {
@@ -37,14 +42,15 @@ export function buildCanvasNodes(
             inputs: n.inputs.map((p) => ({ ...p, hasHandler: hasHandler(n, p.id) })),
             outputs: n.outputs,
             endpoints: n.endpoints.map((e) => ({ ...e, hasHandler: hasHandler(n, e.id) })),
+            connected,
             queued: queued[n.id] ?? 0,
             error,
           },
         };
       case 'topic':
-        return { ...base, type: 'topic', data: { name: n.name, queued: queued[n.id] ?? 0, error } };
+        return { ...base, type: 'topic', data: { name: n.name, connected, queued: queued[n.id] ?? 0, error } };
       case 'database':
-        return { ...base, type: 'database', data: { name: n.name, keys: Object.keys(databaseContent(sim, n)).length, error } };
+        return { ...base, type: 'database', data: { name: n.name, connected, keys: Object.keys(databaseContent(sim, n)).length, error } };
       case 'manualTrigger':
       case 'intervalTrigger':
         return {
@@ -55,6 +61,7 @@ export function buildCanvasNodes(
             variant: n.type === 'manualTrigger' ? 'manual' : 'interval',
             intervalMs: n.type === 'intervalTrigger' ? n.intervalMs : undefined,
             fired: sim.triggerCounts[n.id] ?? 0,
+            connected,
             error,
             onFire: n.type === 'manualTrigger' ? () => onFire(n.id) : undefined,
           },
@@ -67,6 +74,12 @@ const EDGE_COLOR: Record<EdgeKind, string> = { message: 'var(--slate-500)', data
 const ACTIVE_COLOR: Record<EdgeKind, string> = { message: 'var(--indigo-600)', database: 'var(--indigo-600)', rest: 'var(--sky-700)' };
 const EDGE_LABEL: Record<EdgeKind, string> = { message: 'Collegamento', database: 'Accesso al database', rest: 'Chiamate REST' };
 
+/** Metodo HTTP dell'endpoint a cui arriva una chiamata REST. */
+function restMethod(diagram: Diagram, target: { nodeId: string; portId: string }): string | undefined {
+  const node = diagram.nodes.find((n) => n.id === target.nodeId);
+  return node?.type === 'microservice' ? node.endpoints.find((ep) => ep.id === target.portId)?.method : undefined;
+}
+
 /** Collegamenti nel formato del canvas: evidenziati se attraversati nell'ultimo passo. */
 export function buildCanvasEdges(diagram: Diagram, sim: SimState, selection: CanvasSelection): CanvasEdge[] {
   return diagram.edges.map((e) => {
@@ -76,6 +89,8 @@ export function buildCanvasEdges(diagram: Diagram, sim: SimState, selection: Can
     const isDb = e.kind === 'database';
     const color = selected ? 'var(--slate-900)' : active ? ACTIVE_COLOR[e.kind] : EDGE_COLOR[e.kind];
     const count = sim.edgeMessages[e.id]?.length ?? 0;
+    const method = e.kind === 'rest' ? restMethod(diagram, e.target) : undefined;
+    const label = method ? (count > 0 ? `${method} · ${count}` : method) : !isDb && count > 0 ? String(count) : undefined;
     return {
       id: e.id,
       source: e.source.nodeId,
@@ -84,7 +99,7 @@ export function buildCanvasEdges(diagram: Diagram, sim: SimState, selection: Can
       targetHandle: e.target.portId,
       selected,
       animated: active && !isDb,
-      label: !isDb && count > 0 ? String(count) : undefined,
+      label,
       style: { stroke: color, strokeWidth: selected || active ? 3 : 2, strokeDasharray: isDb ? '6 5' : undefined },
       markerEnd: isDb ? undefined : { type: MarkerType.ArrowClosed, color },
       ariaLabel: `${EDGE_LABEL[e.kind]} da ${diagram.nodes.find((n) => n.id === e.source.nodeId)?.name ?? ''} a ${diagram.nodes.find((n) => n.id === e.target.nodeId)?.name ?? ''}`,

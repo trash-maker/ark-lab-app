@@ -2,6 +2,7 @@ import { HTTP_METHODS, type HttpMethod } from '@ark-lab/architecture-model';
 import { FormField } from '@/components/form-field';
 import { CodeEditor } from '../code-editor';
 import styles from './MicroserviceForm.module.css';
+import { CodeSnippet } from '../code-snippet';
 
 export interface PortItem {
   id: string;
@@ -30,6 +31,13 @@ export interface CodeTab {
   state: 'code' | 'missing' | 'shared';
 }
 
+export interface RestCallItem {
+  id: string;
+  /** Es. `payment-gateway · POST /pagamenti`. */
+  label: string;
+  snippet: string;
+}
+
 export interface MicroserviceFormProps {
   nodeId: string;
   name: string;
@@ -37,8 +45,8 @@ export interface MicroserviceFormProps {
   outputs: PortItem[];
   endpoints: EndpointItem[];
   databases: string[];
-  /** Microservizi che può chiamare via REST. */
-  calls: string[];
+  /** Endpoint collegati a «chiamate REST», con il codice per chiamarli. */
+  calls: RestCallItem[];
   tabs: CodeTab[];
   activeTab: CodeTab;
   /** Codice della scheda attiva; `null` se l'input non ha una funzione. */
@@ -102,7 +110,7 @@ export function MicroserviceForm(props: MicroserviceFormProps) {
             </div>
             {port.confirmingRemoval && (
               <div className={styles.confirm} role="alert">
-                <span>L’input «{port.name}» ha una funzione: eliminandolo elimini anche il suo codice.</span>
+                <span>L’input «{port.name}» ha una funzione: eliminandolo elimini anche il suo codice e le chiamate REST collegate.</span>
                 <div className={styles.confirmActions}>
                   <button type="button" className={styles.danger} onClick={() => props.onConfirmRemoveInput(port.id)}>
                     Elimina input e funzione
@@ -187,7 +195,7 @@ export function MicroserviceForm(props: MicroserviceFormProps) {
             {endpoint.confirmingRemoval && (
               <div className={styles.confirm} role="alert">
                 <span>
-                  L’endpoint {endpoint.method} {endpoint.path} ha una funzione: eliminandolo elimini anche il suo codice.
+                  L’endpoint {endpoint.method} {endpoint.path} ha una funzione: eliminandolo elimini anche il suo codice e le chiamate REST collegate.
                 </span>
                 <div className={styles.confirmActions}>
                   <button type="button" className={styles.danger} onClick={() => props.onConfirmRemoveEndpoint(endpoint.id)}>
@@ -212,11 +220,19 @@ export function MicroserviceForm(props: MicroserviceFormProps) {
         </span>
       </FormField>
 
-      <FormField label="Chiamate REST verso">
-        <span className={styles.calls}>
-          {props.calls.length ? props.calls.join(', ') : 'Nessun servizio: collega il pallino azzurro «client REST» all’API di un altro microservizio'}
-        </span>
-      </FormField>
+      <fieldset className={styles.fieldset}>
+        <legend className={styles.legend}>Chiamate REST verso</legend>
+        {props.calls.length ? (
+          props.calls.map((call) => (
+            <div key={call.id} className={styles.callBlock}>
+              <span className={styles.calls}>{call.label}</span>
+              <CodeSnippet code={call.snippet} copyLabel={`Copia la chiamata a ${call.label}`} />
+            </div>
+          ))
+        ) : (
+          <span className={styles.callsEmpty}>Nessun endpoint: collega il rombo azzurro «chiamate REST» a un endpoint di un altro microservizio.</span>
+        )}
+      </fieldset>
 
       <div className={styles.logic}>
         <span className={styles.legend}>Logica (JavaScript)</span>
