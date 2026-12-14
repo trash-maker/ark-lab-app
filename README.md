@@ -185,3 +185,5 @@ git push --follow-tags origin main
 ```
 
 `npm run release` aggiorna le versioni nei `package.json`, aggiunge in cima a [`CHANGELOG.md`](./CHANGELOG.md) la voce della nuova versione, crea il commit `chore(release): vX.Y.Z` e il tag `vX.Y.Z`. La configurazione (sezioni del changelog, file da aggiornare) è in `.versionrc.json`.
+
+Al push del tag, il workflow `.github/workflows/release.yml` crea la **release GitHub** con le note della versione prese da `CHANGELOG.md`. Si può avviare anche a mano da *Actions → Release GitHub → Run workflow*, indicando il tag: se non esiste ancora, viene creato sul commit o branch indicato in *target*.
