@@ -25,6 +25,7 @@ Webapp in React + TypeScript, in un monorepo gestito con [Turborepo](https://tur
 - **Designer** (`/designer`): diagramma con microservizi, topic, database e trigger presi da una libreria.
   Ogni ingresso di un microservizio ha la sua funzione JavaScript; un ingresso senza funzione ignora i messaggi.
   La simulazione esegue il codice in un Web Worker con un timeout di 1 s.
+  I microservizi possono anche esporre endpoint REST e chiamarsi a vicenda (vedi [Chiamate REST](#chiamate-rest-tra-microservizi)).
   Libreria, pannello dei dettagli e console di stato si ridimensionano trascinando il bordo
   (o con le frecce sul separatore; doppio clic o Invio per la misura predefinita) e le misure restano salvate.
   Il diagramma si salva nel browser (localStorage) e si importa o esporta in JSON.
@@ -32,6 +33,39 @@ Webapp in React + TypeScript, in un monorepo gestito con [Turborepo](https://tur
   ogni componente mantiene colori e porte, i collegamenti partono e arrivano sulla porta giusta,
   e codice delle funzioni, messaggi dei trigger e dati iniziali dei database diventano tooltip.
 - **Tema chiaro e scuro**: segue il sistema; il selettore nell'intestazione lo forza e la scelta resta salvata.
+
+## Chiamate REST tra microservizi
+
+Oltre ai messaggi asincroni (uscite, topic), un microservizio può chiamarne un altro in modo sincrono via REST.
+
+1. Collega il pallino azzurro **client REST** (in basso a destra) del chiamante al pallino **API REST** (in alto) del servizio chiamato.
+2. Nelle proprietà del servizio chiamato aggiungi gli **endpoint** (metodo e percorso, con parametri `:nome`) e scrivi la loro funzione.
+3. Dal codice del chiamante, in un input o in un altro endpoint:
+
+```js
+async (message, { emit, http, log }) => {
+  const res = await http.post('payment-gateway', '/pagamenti', { ordine: message.id, importo: message.importo });
+  if (res.status === 201) emit('out', { ...message, pagamento: res.body.esito });
+}
+```
+
+La funzione di un endpoint riceve `request = { method, path, params, query, body }` e restituisce `{ status, body }`; ha a disposizione `emit`, `db`, `http` e `log` come gli input:
+
+```js
+async (request, { db }) => {
+  const pagamento = db.paymentsDb.get(request.params.ordine);
+  return pagamento ? { status: 200, body: pagamento } : { status: 404, body: { errore: 'non trovato' } };
+}
+```
+
+- `http.get|post|put|patch|delete(servizio, percorso, body?)` restituisce `{ status, body }` e, come `fetch`, non lancia errori per le risposte 4xx/5xx.
+  Lancia invece un errore se il servizio non è collegato al client REST del chiamante.
+- Senza endpoint corrispondente la risposta è `404` (`405` se il percorso esiste con un altro metodo); un endpoint senza funzione risponde `501`; un errore nella funzione diventa `500`.
+- La chiamata è sincrona: avviene nello stesso passo di simulazione e la console mostra richiesta, risposta e i passi del servizio chiamato.
+- Ogni funzione conferma scritture nel database e messaggi emessi solo se termina senza errori. Se il chiamante fallisce dopo una chiamata riuscita, gli effetti del servizio chiamato restano, come tra servizi reali.
+- Le chiamate annidate sono permesse fino a 8 livelli: oltre, la chiamata fallisce (utile a scoprire i cicli).
+
+Nel diagramma d'esempio `billing-service` chiede l'autorizzazione del pagamento a `payment-gateway`, che la registra in `paymentsDb`.
 
 ## Requisiti
 
