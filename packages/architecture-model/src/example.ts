@@ -118,7 +118,7 @@ export function createExampleDiagram(): Diagram {
       { id: 'e5', kind: 'message', source: { nodeId: 'k1', portId: 'out' }, target: { nodeId: 'm2', portId: 'i1' } },
       { id: 'e6', kind: 'message', source: { nodeId: 'k1', portId: 'out' }, target: { nodeId: 'm3', portId: 'i1' } },
       { id: 'e7', kind: 'database', source: { nodeId: 'm1', portId: 'db' }, target: { nodeId: 'd1', portId: 'db' } },
-      { id: 'e8', kind: 'rest', source: { nodeId: 'm3', portId: 'http' }, target: { nodeId: 'm4', portId: 'api' } },
+      { id: 'e8', kind: 'rest', source: { nodeId: 'm3', portId: 'http' }, target: { nodeId: 'm4', portId: 'r1' } },
       { id: 'e9', kind: 'database', source: { nodeId: 'm4', portId: 'db' }, target: { nodeId: 'd2', portId: 'db' } },
     ],
   };

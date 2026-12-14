@@ -1,4 +1,4 @@
-import { endpointLabel, getPorts, hasHandler, PORT_API, PORT_DB, PORT_HTTP } from './ports';
+import { endpointLabel, getPorts, hasHandler, PORT_DB, PORT_HTTP } from './ports';
 import type { ArchitectureEdge, ArchitectureNode, Diagram, MicroserviceNode } from './types';
 
 /**
@@ -206,7 +206,7 @@ function addMicroservice(cells: XmlCells, node: MicroserviceNode, size: Size) {
   });
 
   const muted = { text: '', html: 1, verticalAlign: 'middle', strokeColor: 'none', fillColor: 'none', connectable: 0, movable: 0, resizable: 0 };
-  addPortDot(cells, node, PORT_API, size.width / 2, 0, COLORS.rest.stroke, {}, 'API REST: riceve le chiamate degli altri microservizi');
+  const rhombus = { shape: 'rhombus', aspect: 'fixed' };
 
   if (node.endpoints.length > 0) {
     const top = microserviceApiTop(node);
@@ -220,14 +220,17 @@ function addMicroservice(cells: XmlCells, node: MicroserviceNode, size: Size) {
     node.endpoints.forEach((endpoint, i) => {
       const handler = hasHandler(node, endpoint.id) ? node.handlers[endpoint.id] : undefined;
       const label = endpointLabel(endpoint);
+      const tooltip = handler !== undefined ? `Funzione per ${label}:\n${handler}` : `${label}: nessuna funzione, risponde 501.`;
+      const y = top + m.apiHeader + i * m.row;
       cells.add({
         id: drawioIds.label(node.id, endpoint.id),
         value: `<b>${html(endpoint.method)}</b> ${html(endpoint.path)}`,
         style: labelStyle('left', { fontFamily: 'monospace', ...(handler === undefined ? { fontStyle: 2, fontColor: COLORS.muted } : {}) }),
         parent: drawioIds.node(node.id),
-        geometry: geometry(0, top + m.apiHeader + i * m.row, size.width, m.row),
-        tooltip: handler !== undefined ? `Funzione per ${label}:\n${handler}` : `${label}: nessuna funzione, risponde 501.`,
+        geometry: geometry(0, y, size.width, m.row),
+        tooltip,
       });
+      addPortDot(cells, node, endpoint.id, 0, y + m.row / 2, handler === undefined ? COLORS.muted : COLORS.rest.stroke, handler === undefined ? { ...rhombus, dashed: 1, dashPattern: '2 2' } : rhombus, tooltip);
     });
   }
 
@@ -242,12 +245,12 @@ function addMicroservice(cells: XmlCells, node: MicroserviceNode, size: Size) {
   addPortDot(cells, node, PORT_DB, size.width / 4, size.height, COLORS.database.stroke);
   cells.add({
     id: drawioIds.label(node.id, PORT_HTTP),
-    value: 'client REST',
-    style: style({ ...muted, align: 'center', fontSize: 10, fontColor: COLORS.rest.stroke }),
+    value: 'chiamate REST',
+    style: style({ ...muted, align: 'right', spacingRight: 12, fontSize: 10, fontColor: COLORS.rest.stroke }),
     parent: drawioIds.node(node.id),
-    geometry: geometry(size.width / 2, footer, size.width / 2, m.dbRow - 6),
+    geometry: geometry(size.width / 2, footer, size.width / 2, m.dbRow),
   });
-  addPortDot(cells, node, PORT_HTTP, (size.width * 3) / 4, size.height, COLORS.rest.stroke, {}, 'client REST: chiama le API degli altri microservizi');
+  addPortDot(cells, node, PORT_HTTP, size.width, footer + m.dbRow / 2, COLORS.rest.stroke, rhombus, 'chiamate REST: si collega agli endpoint degli altri microservizi');
 }
 
 function addNode(cells: XmlCells, node: ArchitectureNode): void {
