@@ -1,5 +1,5 @@
 import { createNode, nextPortId } from './factory';
-import type { ArchitectureEdge, ArchitectureNode, Diagram, MicroserviceNode, NodeType, Position } from './types';
+import type { ArchitectureEdge, ArchitectureNode, Diagram, Endpoint, MicroserviceNode, NodeType, Position } from './types';
 
 /**
  * Operazioni immutabili sul diagramma: ognuna restituisce un nuovo diagramma
@@ -81,7 +81,7 @@ export function removePort(d: Diagram, nodeId: string, list: PortList, portId: s
   return { ...next, edges: next.edges.filter((e) => !(e[side].nodeId === nodeId && e[side].portId === portId)) };
 }
 
-/** Imposta la funzione di un input; `null` la rimuove (i messaggi verranno ignorati). */
+/** Imposta la funzione di un input o di un endpoint; `null` la rimuove. */
 export function setHandler(d: Diagram, nodeId: string, inputId: string, code: string | null): Diagram {
   return updateMicroservice(d, nodeId, (n) => {
     const handlers = { ...n.handlers };
@@ -93,4 +93,30 @@ export function setHandler(d: Diagram, nodeId: string, inputId: string, code: st
 
 export function setSharedCode(d: Diagram, nodeId: string, sharedCode: string): Diagram {
   return updateMicroservice(d, nodeId, (n) => ({ ...n, sharedCode }));
+}
+
+/** Aggiunge un endpoint `GET` con un percorso non ancora usato dal microservizio. */
+export function addEndpoint(d: Diagram, nodeId: string): { diagram: Diagram; endpointId: string } {
+  const node = d.nodes.find((n): n is MicroserviceNode => n.id === nodeId && n.type === 'microservice');
+  if (!node) return { diagram: d, endpointId: '' };
+  const endpointId = nextPortId(node, 'endpoints');
+  const paths = new Set(node.endpoints.map((e) => e.path));
+  let path = '/risorse';
+  for (let k = 2; paths.has(path); k++) path = `/risorse-${k}`;
+  const endpoint: Endpoint = { id: endpointId, method: 'GET', path };
+  return { diagram: updateMicroservice(d, nodeId, (n) => ({ ...n, endpoints: [...n.endpoints, endpoint] })), endpointId };
+}
+
+/** Cambia metodo o percorso di un endpoint: la funzione resta associata all'id. */
+export function updateEndpoint(d: Diagram, nodeId: string, endpointId: string, patch: Partial<Omit<Endpoint, 'id'>>): Diagram {
+  return updateMicroservice(d, nodeId, (n) => ({ ...n, endpoints: n.endpoints.map((e) => (e.id === endpointId ? { ...e, ...patch } : e)) }));
+}
+
+/** Elimina un endpoint e la sua funzione. */
+export function removeEndpoint(d: Diagram, nodeId: string, endpointId: string): Diagram {
+  return updateMicroservice(d, nodeId, (n) => {
+    const handlers = { ...n.handlers };
+    delete handlers[endpointId];
+    return { ...n, endpoints: n.endpoints.filter((e) => e.id !== endpointId), handlers };
+  });
 }

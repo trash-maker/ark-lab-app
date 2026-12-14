@@ -1,6 +1,8 @@
-import { DIAGRAM_VERSION, type Diagram } from './types';
+import { DIAGRAM_VERSION, HTTP_METHODS, type Diagram } from './types';
 
 const NODE_TYPES = new Set(['microservice', 'topic', 'database', 'manualTrigger', 'intervalTrigger']);
+const EDGE_KINDS = new Set(['message', 'database', 'rest']);
+const METHODS = new Set<string>(HTTP_METHODS);
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -35,13 +37,23 @@ export function parseDiagram(text: string): Diagram {
     if (!isRecord(n.position) || typeof n.position.x !== 'number' || typeof n.position.y !== 'number') {
       throw new Error(`Il componente «${n.name}» non ha una posizione valida.`);
     }
-    if (n.type === 'microservice' && (!Array.isArray(n.inputs) || !Array.isArray(n.outputs) || !isRecord(n.handlers))) {
-      throw new Error(`Il microservizio «${n.name}» non è valido.`);
+    if (n.type === 'microservice') {
+      if (!Array.isArray(n.inputs) || !Array.isArray(n.outputs) || !isRecord(n.handlers)) {
+        throw new Error(`Il microservizio «${n.name}» non è valido.`);
+      }
+      // I diagrammi salvati prima degli endpoint REST non hanno il campo: si parte da nessun endpoint.
+      n.endpoints ??= [];
+      if (
+        !Array.isArray(n.endpoints) ||
+        !n.endpoints.every((e) => isRecord(e) && typeof e.id === 'string' && METHODS.has(String(e.method)) && typeof e.path === 'string')
+      ) {
+        throw new Error(`Gli endpoint del microservizio «${n.name}» non sono validi.`);
+      }
     }
     ids.add(n.id);
   }
   for (const e of data.edges) {
-    if (!isRecord(e) || !isRecord(e.source) || !isRecord(e.target) || (e.kind !== 'message' && e.kind !== 'database')) {
+    if (!isRecord(e) || !isRecord(e.source) || !isRecord(e.target) || !EDGE_KINDS.has(String(e.kind))) {
       throw new Error('Il diagramma contiene un collegamento non valido.');
     }
     if (!ids.has(String(e.source.nodeId)) || !ids.has(String(e.target.nodeId))) {

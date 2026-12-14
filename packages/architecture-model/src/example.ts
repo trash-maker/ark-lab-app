@@ -8,7 +8,10 @@ const forward = (service: string) =>
     '}',
   ].join('\n');
 
-/** Diagramma d'esempio: ordini da trigger → order-service (+ database) → topic → due servizi. */
+/**
+ * Diagramma d'esempio: ordini da trigger → order-service (+ database) → topic → due servizi;
+ * billing-service chiede l'autorizzazione del pagamento a payment-gateway con una chiamata REST.
+ */
 export function createExampleDiagram(): Diagram {
   return {
     version: DIAGRAM_VERSION,
@@ -30,6 +33,7 @@ export function createExampleDiagram(): Diagram {
           { id: 'o1', name: 'out' },
           { id: 'o2', name: 'errori' },
         ],
+        endpoints: [],
         sharedCode: ['const SOGLIA_IMPORTO = 500;', '', 'function chiaveOrdine(id) {', "  return 'ordine:' + id;", '}'].join('\n'),
         handlers: {
           i1: [
@@ -52,6 +56,7 @@ export function createExampleDiagram(): Diagram {
         position: { x: 900, y: 40 },
         inputs: [{ id: 'i1', name: 'in' }],
         outputs: [{ id: 'o1', name: 'out' }],
+        endpoints: [],
         sharedCode: '',
         handlers: { i1: forward('notification-service') },
       },
@@ -62,9 +67,47 @@ export function createExampleDiagram(): Diagram {
         position: { x: 900, y: 260 },
         inputs: [{ id: 'i1', name: 'in' }],
         outputs: [{ id: 'o1', name: 'out' }],
+        endpoints: [],
         sharedCode: '',
-        handlers: { i1: forward('billing-service') },
+        handlers: {
+          i1: [
+            'async (message, { emit, http, log }) => {',
+            "  const res = await http.post('payment-gateway', '/pagamenti', { ordine: message.id, importo: message.importo });",
+            "  log('pagamento ' + message.id + ': ' + res.status + ' ' + res.body.esito);",
+            "  emit('out', { ...message, pagamento: res.body.esito });",
+            '}',
+          ].join('\n'),
+        },
       },
+      {
+        id: 'm4',
+        type: 'microservice',
+        name: 'payment-gateway',
+        position: { x: 620, y: 500 },
+        inputs: [],
+        outputs: [],
+        endpoints: [
+          { id: 'r1', method: 'POST', path: '/pagamenti' },
+          { id: 'r2', method: 'GET', path: '/pagamenti/:ordine' },
+        ],
+        sharedCode: '',
+        handlers: {
+          r1: [
+            'async (request, { db, log }) => {',
+            '  const esito = request.body.importo <= 300 ? \'autorizzato\' : \'da verificare\';',
+            '  db.paymentsDb.set(request.body.ordine, { ...request.body, esito });',
+            '  return { status: 201, body: { ordine: request.body.ordine, esito } };',
+            '}',
+          ].join('\n'),
+          r2: [
+            'async (request, { db }) => {',
+            '  const pagamento = db.paymentsDb.get(request.params.ordine);',
+            "  return pagamento ? { status: 200, body: pagamento } : { status: 404, body: { errore: 'pagamento non trovato' } };",
+            '}',
+          ].join('\n'),
+        },
+      },
+      { id: 'd2', type: 'database', name: 'paymentsDb', position: { x: 640, y: 740 }, initialData: '{}' },
       { id: 'd1', type: 'database', name: 'ordersDb', position: { x: 320, y: 420 }, initialData: '{}' },
     ],
     edges: [
@@ -75,6 +118,8 @@ export function createExampleDiagram(): Diagram {
       { id: 'e5', kind: 'message', source: { nodeId: 'k1', portId: 'out' }, target: { nodeId: 'm2', portId: 'i1' } },
       { id: 'e6', kind: 'message', source: { nodeId: 'k1', portId: 'out' }, target: { nodeId: 'm3', portId: 'i1' } },
       { id: 'e7', kind: 'database', source: { nodeId: 'm1', portId: 'db' }, target: { nodeId: 'd1', portId: 'db' } },
+      { id: 'e8', kind: 'rest', source: { nodeId: 'm3', portId: 'http' }, target: { nodeId: 'm4', portId: 'api' } },
+      { id: 'e9', kind: 'database', source: { nodeId: 'm4', portId: 'db' }, target: { nodeId: 'd2', portId: 'db' } },
     ],
   };
 }

@@ -22,10 +22,26 @@ interface BaseNode<T extends NodeType> {
   position: Position;
 }
 
+export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
+export type HttpMethod = (typeof HTTP_METHODS)[number];
+
+/** Endpoint REST esposto da un microservizio, es. `POST /ordini/:id`. */
+export interface Endpoint {
+  id: string;
+  method: HttpMethod;
+  /** Percorso che inizia con `/`; i segmenti `:nome` sono parametri. */
+  path: string;
+}
+
 export interface MicroserviceNode extends BaseNode<'microservice'> {
   inputs: Port[];
   outputs: Port[];
-  /** Funzione per input, indicizzata per id dell'input. Input senza funzione: messaggi ignorati. */
+  /** Endpoint REST chiamabili dagli altri microservizi collegati alla sua API. */
+  endpoints: Endpoint[];
+  /**
+   * Funzione per input o endpoint, indicizzata per id. Input senza funzione: messaggi ignorati;
+   * endpoint senza funzione: risposta 501.
+   */
   handlers: Record<string, string>;
   /** Codice comune eseguito prima di ogni funzione (costanti, funzioni di appoggio). */
   sharedCode: string;
@@ -60,7 +76,12 @@ export type ArchitectureNode =
 
 export type TriggerNode = ManualTriggerNode | IntervalTriggerNode;
 
-export type EdgeKind = 'message' | 'database';
+/**
+ * - `message`: messaggio asincrono (uscita → ingresso o topic);
+ * - `database`: accesso di un microservizio a un database;
+ * - `rest`: chiamata REST sincrona dal client di un microservizio all'API di un altro.
+ */
+export type EdgeKind = 'message' | 'database' | 'rest';
 
 export interface PortRef {
   nodeId: string;
