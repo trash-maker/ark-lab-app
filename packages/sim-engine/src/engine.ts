@@ -216,7 +216,8 @@ export function executionScope(diagram: Diagram, s: SimState, serviceId: string)
         context.databases[target.name] = target.id;
         databases[target.id] = databaseContent(s, target);
       } else if (edge.kind === 'rest' && target?.type === 'microservice') {
-        context.calls[target.name] = target.id;
+        const link = (context.calls[target.name] ??= { id: target.id, endpoints: [] });
+        link.endpoints.push(edge.target.portId);
         pending.push(target.id);
       }
     }
@@ -227,20 +228,24 @@ export function executionScope(diagram: Diagram, s: SimState, serviceId: string)
 
 /** Riporta nello stato della simulazione i passi di un'esecuzione, nell'ordine in cui sono avvenuti. */
 function applyTrace(diagram: Diagram, s: SimState, trace: TraceEntry[]) {
-  const restEdge = (from: string, to: string) => diagram.edges.find((e) => e.kind === 'rest' && e.source.nodeId === from && e.target.nodeId === to);
+  /** Collegamento della chiamata: quello verso l'endpoint, o il primo verso il servizio se nessun endpoint corrisponde. */
+  const restEdge = (from: string, to: string, endpointId?: string) => {
+    const edges = diagram.edges.filter((e) => e.kind === 'rest' && e.source.nodeId === from && e.target.nodeId === to);
+    return edges.find((e) => e.target.portId === endpointId) ?? edges[0];
+  };
   for (const step of trace) {
     switch (step.type) {
       case 'log':
         addEvent(s, 'log', `${nodeName(diagram, step.serviceId)}: ${step.text}`, step.serviceId);
         break;
       case 'request': {
-        const edge = restEdge(step.from, step.to);
+        const edge = restEdge(step.from, step.to, step.endpointId);
         if (edge) s.edgeActivity[edge.id] = s.time;
         addEvent(s, 'rest', `${nodeName(diagram, step.from)} → ${nodeName(diagram, step.to)}  ${step.method} ${step.path}${step.method === 'GET' || step.method === 'DELETE' ? '' : `  ${short(step.body)}`}`, step.from);
         break;
       }
       case 'response': {
-        const edge = restEdge(step.from, step.to);
+        const edge = restEdge(step.from, step.to, step.endpointId);
         if (edge) {
           s.edgeActivity[edge.id] = s.time;
           const exchange: Json = { richiesta: `${step.method} ${step.path}`, body: step.requestBody, status: step.status, risposta: step.body };

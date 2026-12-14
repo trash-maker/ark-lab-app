@@ -60,8 +60,8 @@ export interface ServiceContext {
   outputs: string[];
   /** Database collegati: nome → id del componente. */
   databases: Record<string, string>;
-  /** Microservizi chiamabili via REST (collegati al suo client REST): nome → id. */
-  calls: Record<string, string>;
+  /** Microservizi chiamabili via REST: nome → id e endpoint collegati a «chiamate REST». */
+  calls: Record<string, { id: string; endpoints: string[] }>;
 }
 
 /** Consegna di un messaggio all'input di un microservizio, con tutto ciò che le sue chiamate REST possono raggiungere. */
@@ -75,12 +75,14 @@ export interface ExecutionRequest {
 /** Passi di un'esecuzione, in ordine cronologico. */
 export type TraceEntry =
   | { type: 'log'; serviceId: string; text: string }
-  | { type: 'request'; callId: number; from: string; to: string; method: HttpMethod; path: string; body: Json }
+  /** `endpointId` manca se nessun endpoint corrisponde (risposta 404 o 405). */
+  | { type: 'request'; callId: number; from: string; to: string; endpointId?: string; method: HttpMethod; path: string; body: Json }
   | {
       type: 'response';
       callId: number;
       from: string;
       to: string;
+      endpointId?: string;
       method: HttpMethod;
       path: string;
       requestBody: Json;

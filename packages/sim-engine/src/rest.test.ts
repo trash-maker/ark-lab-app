@@ -22,8 +22,11 @@ async function run(diagram: Diagram, state: SimState, steps: number) {
 
 const texts = (s: SimState) => [...s.events].reverse().map((e) => e.text);
 
-/** Diagramma minimo: trigger → caller.in; caller —REST→ api (con database). */
-function restDiagram(callerCode: string, endpoints: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; code?: string }[]) {
+/** Diagramma minimo: trigger → caller.in; caller —REST→ endpoint di api (con database). */
+function restDiagram(
+  callerCode: string,
+  endpoints: { method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; path: string; code?: string; linked?: false }[],
+) {
   let d: Diagram = { version: 1, name: 'rest', nodes: [], edges: [] };
   d = addNode(d, 'manualTrigger', { x: 0, y: 0 }).diagram; // n1
   d = addNode(d, 'microservice', { x: 0, y: 0 }).diagram; // n2: caller
@@ -34,13 +37,15 @@ function restDiagram(callerCode: string, endpoints: { method: 'GET' | 'POST' | '
     nodes: d.nodes.map((n) => (n.id === 'n2' ? { ...n, name: 'caller' } : n.id === 'n3' ? { ...n, name: 'api' } : n.id === 'n4' ? { ...n, name: 'store' } : n)),
   };
   d = addEdge(d, { kind: 'message', source: { nodeId: 'n1', portId: 'out' }, target: { nodeId: 'n2', portId: 'i1' } }).diagram;
-  d = addEdge(d, { kind: 'rest', source: { nodeId: 'n2', portId: 'http' }, target: { nodeId: 'n3', portId: 'api' } }).diagram;
   d = addEdge(d, { kind: 'database', source: { nodeId: 'n3', portId: 'db' }, target: { nodeId: 'n4', portId: 'db' } }).diagram;
   d = setHandler(d, 'n2', 'i1', callerCode);
   for (const e of endpoints) {
     const added = addEndpoint(d, 'n3');
     d = updateEndpoint(added.diagram, 'n3', added.endpointId, { method: e.method, path: e.path });
     if (e.code) d = setHandler(d, 'n3', added.endpointId, e.code);
+    if (e.linked !== false) {
+      d = addEdge(d, { kind: 'rest', source: { nodeId: 'n2', portId: 'http' }, target: { nodeId: 'n3', portId: added.endpointId } }).diagram;
+    }
   }
   return d;
 }
@@ -107,6 +112,19 @@ describe('chiamate REST nella simulazione', () => {
     expect(s.nodeErrors.n2).toBeUndefined();
   });
 
+  it('chiamare un endpoint non collegato è un errore del chiamante', async () => {
+    const d = restDiagram("async (m, { http, log }) => { log((await http.post('api', '/ordini', {})).status); await http.get('api', '/ordini/7'); }", [
+      { method: 'POST', path: '/ordini', code: 'async () => ({ status: 201 })' },
+      { method: 'GET', path: '/ordini/:id', code: 'async () => ({})', linked: false },
+    ]);
+    const s = await fire(d);
+    expect(texts(s)).toContain('caller: 201');
+    expect(s.nodeErrors.n2).toBe(
+      "http.get(): GET /ordini/:id di api non è collegato a caller: collega «chiamate REST» a quell'endpoint.",
+    );
+    expect(d.edges.filter((e) => e.kind === 'rest' && s.edgeMessages[e.id]).length).toBe(1);
+  });
+
   it('un errore nell’endpoint diventa una risposta 500 e un errore del servizio chiamato', async () => {
     const d = restDiagram("async (m, { http, log }) => { const r = await http.get('api', '/x'); log(r.status, r.body.errore); }", [
       { method: 'GET', path: '/x', code: "async () => { throw new Error('database non raggiungibile'); }" },
@@ -143,9 +161,9 @@ describe('chiamate REST nella simulazione', () => {
     let d = restDiagram("async (m, { http, log }) => { const r = await http.get('api', '/ping'); log(r.status, r.body.errore); }", [
       { method: 'GET', path: '/ping', code: "async (req, { http }) => (await http.get('caller', '/ping')).body" },
     ]);
-    d = addEdge(d, { kind: 'rest', source: { nodeId: 'n3', portId: 'http' }, target: { nodeId: 'n2', portId: 'api' } }).diagram;
     const added = addEndpoint(d, 'n2');
     d = updateEndpoint(added.diagram, 'n2', added.endpointId, { path: '/ping' });
+    d = addEdge(d, { kind: 'rest', source: { nodeId: 'n3', portId: 'http' }, target: { nodeId: 'n2', portId: added.endpointId } }).diagram;
     d = setHandler(d, 'n2', added.endpointId, "async (req, { http }) => { const r = await http.get('api', '/ping'); return { status: r.status, body: r.body }; }");
     const s = await fire(d);
     expect(texts(s).some((t) => t.includes(`troppe chiamate annidate (massimo ${MAX_CALL_DEPTH})`))).toBe(true);
@@ -156,7 +174,7 @@ describe('chiamate REST nella simulazione', () => {
     const d = createExampleDiagram();
     const scope = executionScope(d, createSimState(), 'm3');
     expect(Object.keys(scope.services).sort()).toEqual(['m3', 'm4']);
-    expect(scope.services.m3?.calls).toEqual({ 'payment-gateway': 'm4' });
+    expect(scope.services.m3?.calls).toEqual({ 'payment-gateway': { id: 'm4', endpoints: ['r1'] } });
     expect(scope.services.m4?.databases).toEqual({ paymentsDb: 'd2' });
     expect(Object.keys(scope.databases)).toEqual(['d2']);
   });
