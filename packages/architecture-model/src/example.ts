@@ -83,7 +83,7 @@ export function createExampleDiagram(): Diagram {
         id: 'm4',
         type: 'microservice',
         name: 'payment-gateway',
-        position: { x: 620, y: 500 },
+        position: { x: 1180, y: 380 },
         inputs: [],
         outputs: [],
         endpoints: [
@@ -107,7 +107,7 @@ export function createExampleDiagram(): Diagram {
           ].join('\n'),
         },
       },
-      { id: 'd2', type: 'database', name: 'paymentsDb', position: { x: 640, y: 740 }, initialData: '{}' },
+      { id: 'd2', type: 'database', name: 'paymentsDb', position: { x: 1200, y: 620 }, initialData: '{}' },
       { id: 'd1', type: 'database', name: 'ordersDb', position: { x: 320, y: 420 }, initialData: '{}' },
     ],
     edges: [
