@@ -28,6 +28,12 @@
       ],
       "cache": false,
       "persistent": true
+    },
+    "test": {
+      "dependsOn": [
+        "^typecheck"
+      ],
+      "outputs": []
     }
   }
 }
