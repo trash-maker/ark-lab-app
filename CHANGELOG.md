@@ -4,6 +4,19 @@ Tutte le modifiche rilevanti di questo progetto sono documentate in questo file.
 
 Il formato segue [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/) e il progetto adotta il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [0.2.0](https://github.com/trash-maker/ark-lab-app/compare/v0.1.0...v0.2.0) (2026-12-14)
+
+### Funzionalità
+
+* **model:** converte il diagramma nel formato draw.io ([65d074f](https://github.com/trash-maker/ark-lab-app/commit/65d074fd1b786be4fc687b09ad20d7ab4424c1dd))
+* **web:** menu Esporta con i formati JSON e draw.io ([eedc6cf](https://github.com/trash-maker/ark-lab-app/commit/eedc6cfc0d60f100838bb65ce78cb7e19dc1500a))
+* **web:** nasconde la minimappa quando il canvas è stretto o basso ([492fc03](https://github.com/trash-maker/ark-lab-app/commit/492fc033d9b746c637322c8c546af4610a4778bb))
+* **web:** pannelli del designer ridimensionabili ([fed6af7](https://github.com/trash-maker/ark-lab-app/commit/fed6af7494e726419babd72797abb51027ee1479))
+
+### Documentazione
+
+* **repo:** documenta l'export draw.io nel README ([108e67b](https://github.com/trash-maker/ark-lab-app/commit/108e67bbb4ab54dd7c81e67ece2a5435884ed40f))
+
 ## 0.1.0 (2026-12-14)
 
 ### Funzionalità
