@@ -3,6 +3,7 @@ import {
   addEndpoint,
   addNode,
   addPort,
+  callSnippet,
   createExampleDiagram,
   endpointLabel,
   endpointPathError,
@@ -17,6 +18,7 @@ import {
   removeNode,
   removePort,
   renameDiagram,
+  restTargets,
   renamePort,
   serializeDiagram,
   setHandler,
@@ -231,12 +233,14 @@ export function DesignerPage() {
 
   const renderInspector = () => {
     if (selectedEdge) {
-      const db = selectedEdge.kind !== 'message';
+      const message = selectedEdge.kind === 'message';
+      const rest = selectedEdge.kind === 'rest' ? restTargets(diagram, selectedEdge.source.nodeId).find((t) => t.edgeId === selectedEdge.id) : undefined;
       return (
         <EdgeDetails
           kind={selectedEdge.kind}
-          from={describePort(diagram, selectedEdge.source.nodeId, selectedEdge.source.portId, !db)}
-          to={describePort(diagram, selectedEdge.target.nodeId, selectedEdge.target.portId, !db)}
+          from={describePort(diagram, selectedEdge.source.nodeId, selectedEdge.source.portId, message)}
+          to={rest ? `${rest.service} · ${endpointLabel(rest.endpoint)}` : describePort(diagram, selectedEdge.target.nodeId, selectedEdge.target.portId, message)}
+          snippet={rest && callSnippet(rest.service, rest.endpoint)}
           messages={(sim.state.edgeMessages[selectedEdge.id] ?? []).map((m) => formatEdgeMessage(selectedEdge.kind, m))}
           locked={locked}
           onDelete={() => deleteEdge(selectedEdge.id)}
@@ -260,9 +264,10 @@ export function DesignerPage() {
         ];
         const activeTab = tabs.find((t) => t.id === codeTab) ?? tabs[0]!;
         const activeCode = activeTab.state === 'shared' ? node.sharedCode : activeTab.state === 'code' ? (node.handlers[activeTab.id] ?? '') : null;
-        const linked = (kind: 'database' | 'rest') =>
-          diagram.edges.filter((e) => e.kind === kind && e.source.nodeId === id).map((e) => diagram.nodes.find((n) => n.id === e.target.nodeId)?.name ?? '?');
-        const databases = linked('database');
+        const databases = diagram.edges
+          .filter((e) => e.kind === 'database' && e.source.nodeId === id)
+          .map((e) => diagram.nodes.find((n) => n.id === e.target.nodeId)?.name ?? '?');
+        const calls = restTargets(diagram, id);
         const endpoints = node.endpoints.map((e) => ({
           ...e,
           hasHandler: hasHandler(node, e.id),
@@ -281,7 +286,7 @@ export function DesignerPage() {
             outputs={node.outputs}
             endpoints={endpoints}
             databases={databases}
-            calls={linked('rest')}
+            calls={calls.map((c) => ({ id: c.edgeId, label: `${c.service} · ${endpointLabel(c.endpoint)}`, snippet: callSnippet(c.service, c.endpoint) }))}
             tabs={tabs}
             activeTab={activeTab}
             activeCode={activeCode}
@@ -329,7 +334,7 @@ export function DesignerPage() {
             }
             onCreateHandler={() => {
               const endpoint = node.endpoints.find((e) => e.id === activeTab.id);
-              update((d) => setHandler(d, id, activeTab.id, endpoint ? endpointTemplate(endpoint) : handlerTemplate(node, activeTab.label)));
+              update((d) => setHandler(d, id, activeTab.id, endpoint ? endpointTemplate(endpoint, calls) : handlerTemplate(node, activeTab.label, calls)));
             }}
             onRemoveHandler={() => update((d) => setHandler(d, id, activeTab.id, null))}
             onDelete={remove}

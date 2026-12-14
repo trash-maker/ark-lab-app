@@ -1,5 +1,5 @@
 import { Handle, Position, type Node, type NodeProps } from '@xyflow/react';
-import { NodeShell } from '../node-shell';
+import { idleClass, NodeShell } from '../node-shell';
 import styles from './TriggerNode.module.css';
 
 export type TriggerNodeData = {
@@ -7,6 +7,8 @@ export type TriggerNodeData = {
   variant: 'manual' | 'interval';
   intervalMs?: number;
   fired: number;
+  /** Id delle porte con almeno un collegamento. */
+  connected: string[];
   error?: string;
   /** Solo per i trigger manuali: invia un messaggio. */
   onFire?: () => void;
@@ -26,7 +28,7 @@ export function TriggerNode({ data, selected }: NodeProps<TriggerFlowNode>) {
           </svg>
         </button>
       )}
-      <Handle type="source" position={Position.Right} id="out" className={styles.handle} title="uscita" />
+      <Handle type="source" position={Position.Right} id="out" className={`${styles.handle} ${idleClass(data.connected, 'out')}`} title="uscita" />
     </NodeShell>
   );
 }

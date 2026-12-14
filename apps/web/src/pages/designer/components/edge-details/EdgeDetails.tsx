@@ -1,4 +1,5 @@
 import { FormField } from '@/components/form-field';
+import { CodeSnippet } from '../code-snippet';
 import styles from './EdgeDetails.module.css';
 
 export interface EdgeDetailsProps {
@@ -6,6 +7,8 @@ export interface EdgeDetailsProps {
   from: string;
   to: string;
   messages: string[];
+  /** Solo per le chiamate REST: il codice che chiama l'endpoint. */
+  snippet?: string;
   locked: boolean;
   onDelete: () => void;
 }
@@ -25,11 +28,13 @@ export function EdgeDetails(props: EdgeDetailsProps) {
         <br />A <strong>{props.to}</strong>
       </p>
       {props.kind === 'rest' && (
-        <p className={styles.text}>
-          Il codice di <strong>{props.from}</strong> chiama le API di <strong>{props.to}</strong> con{' '}
-          <code>await http.post('{props.to}', '/percorso', body)</code> (anche <code>get</code>, <code>put</code>, <code>patch</code>,{' '}
-          <code>delete</code>) e riceve <code>{'{ status, body }'}</code>.
-        </p>
+        <>
+          <p className={styles.text}>
+            Il codice di <strong>{props.from}</strong> può chiamare questo endpoint e riceve <code>{'{ status, body }'}</code>. Gli altri
+            endpoint vanno collegati uno per uno.
+          </p>
+          {props.snippet && <CodeSnippet code={props.snippet} copyLabel={`Copia la chiamata a ${props.to}`} />}
+        </>
       )}
       {props.kind !== 'database' ? (
         <FormField label={props.kind === 'rest' ? 'Ultime chiamate' : 'Ultimi messaggi passati'}>

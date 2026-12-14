@@ -51,6 +51,7 @@
 }
 
 .endpoint {
+  position: relative;
   display: flex;
   align-items: baseline;
   gap: 6px;
@@ -93,6 +94,8 @@
 }
 
 .client {
+  padding-right: 14px;
+  text-align: right;
   color: var(--sky-700);
 }
 
@@ -116,6 +119,29 @@
   border-color: var(--teal-700);
 }
 
+/* Porte REST: rombi (il quadrato ruotato è disegnato dal ::before, la maniglia resta l'area cliccabile). */
 .handleRest {
-  border-color: var(--sky-600);
+  background: transparent;
+  border: 0;
+}
+
+.handleRest::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  box-sizing: border-box;
+  transform: rotate(45deg);
+  background: var(--color-elevated);
+  border: 3px solid var(--sky-600);
+  pointer-events: none;
+}
+
+.handleRestMissing::before {
+  border-style: dashed;
+  border-color: var(--slate-500);
+}
+
+:global(.react-flow__handle.connectingfrom).handleRest::before,
+:global(.react-flow__handle.valid).handleRest::before {
+  background: var(--color-primary);
 }

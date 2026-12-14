@@ -128,6 +128,17 @@
   color: var(--sky-700);
 }
 
+.callBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.callsEmpty {
+  font-size: 0.8125rem;
+  color: var(--color-muted);
+}
+
 .method {
   flex: 0 0 92px;
   padding: 0 6px;

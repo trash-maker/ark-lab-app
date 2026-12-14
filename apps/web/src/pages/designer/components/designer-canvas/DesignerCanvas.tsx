@@ -67,6 +67,8 @@ function Canvas(props: DesignerCanvasProps) {
   const wrapperRef = useRef<HTMLDivElement>(null);
   // Dimensioni misurate da React Flow: stato solo di presentazione.
   const [measured, setMeasured] = useState<Record<string, { width: number; height: number }>>({});
+  // Mentre si traccia un collegamento mostra anche le porte nascoste perché libere.
+  const [connecting, setConnecting] = useState(false);
 
   useEffect(() => {
     onReady({
@@ -112,6 +114,7 @@ function Canvas(props: DesignerCanvasProps) {
 
   const handleConnectEnd = useCallback(
     (_: MouseEvent | TouchEvent, state: FinalConnectionState) => {
+      setConnecting(false);
       if (state.isValid === false && state.fromHandle && state.toHandle) {
         props.onInvalidConnection(
           { nodeId: state.fromHandle.nodeId, portId: state.fromHandle.id ?? '' },
@@ -130,7 +133,7 @@ function Canvas(props: DesignerCanvasProps) {
   };
 
   return (
-    <div ref={wrapperRef} className={styles.canvas} onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
+    <div ref={wrapperRef} className={`${styles.canvas} ${connecting ? styles.connecting : ''}`} onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
       <ReactFlow<CanvasNode, CanvasEdge>
         nodes={flowNodes}
         edges={edges}
@@ -139,6 +142,7 @@ function Canvas(props: DesignerCanvasProps) {
         onEdgesChange={handleEdgesChange}
         isValidConnection={(c) => props.isValidConnection(...toRefs(c as Connection))}
         onConnect={(c) => props.onConnect(...toRefs(c))}
+        onConnectStart={() => setConnecting(true)}
         onConnectEnd={handleConnectEnd}
         onNodeClick={(_, node) => props.onSelect({ kind: 'node', id: node.id })}
         onNodeDragStart={(_, node) => props.onSelect({ kind: 'node', id: node.id })}

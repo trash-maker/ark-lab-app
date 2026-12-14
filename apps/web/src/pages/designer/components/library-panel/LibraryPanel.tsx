@@ -73,6 +73,12 @@ export function LibraryPanel({ id, items, disabled, onAdd }: LibraryPanelProps) 
         </span>
         <span>
           <svg width="14" height="14" aria-hidden="true">
+            <path d="M7 1.5 12.5 7 7 12.5 1.5 7z" style={{ fill: 'var(--color-elevated)', stroke: 'var(--sky-600)' }} strokeWidth="2.5" />
+          </svg>
+          endpoint / chiamate REST
+        </span>
+        <span>
+          <svg width="14" height="14" aria-hidden="true">
             <circle cx="7" cy="7" r="5" style={{ fill: 'var(--color-elevated)', stroke: 'var(--slate-500)' }} strokeWidth="2.5" strokeDasharray="2.5 2" />
           </svg>
           ingresso senza funzione
