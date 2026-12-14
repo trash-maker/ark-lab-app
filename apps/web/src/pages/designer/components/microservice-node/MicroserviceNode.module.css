@@ -19,7 +19,7 @@
   position: relative;
   padding: 3px 14px;
   font-size: 0.75rem;
-  color: #334155;
+  color: var(--slate-700);
 }
 
 .label {
@@ -30,7 +30,7 @@
 }
 
 .missing {
-  color: #64748b;
+  color: var(--slate-500);
   font-style: italic;
 }
 
@@ -40,19 +40,19 @@
   padding: 4px 0 6px;
   text-align: center;
   font-size: 0.6875rem;
-  color: #0f766e;
+  color: var(--teal-700);
 }
 
 .handle {
   width: 14px;
   height: 14px;
-  background: #fff;
-  border: 3px solid #475569;
+  background: var(--color-elevated);
+  border: 3px solid var(--slate-600);
 }
 
 .handleMissing {
   border-style: dashed;
-  border-color: #64748b;
+  border-color: var(--slate-500);
 }
 
 .handleOut {
@@ -60,5 +60,5 @@
 }
 
 .handleDb {
-  border-color: #0f766e;
+  border-color: var(--teal-700);
 }

@@ -13,15 +13,15 @@
   padding: 1rem 1.5rem;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 1.5rem;
 }
 
 .brand {
+  margin-right: auto;
   font-weight: 800;
   font-size: 1.25rem;
   text-decoration: none;
-  color: var(--color-primary);
+  color: var(--color-primary-text);
 }
 
 .links {

@@ -4,6 +4,7 @@ import { EditorView } from '@codemirror/view';
 import { basicSetup } from 'codemirror';
 import { useEffect, useRef } from 'react';
 import styles from './CodeEditor.module.css';
+import { editorTheme } from './editorTheme';
 
 export interface CodeEditorProps {
   value: string;
@@ -29,6 +30,7 @@ export function CodeEditor({ value, onChange, ariaLabel, readOnly = false }: Cod
         extensions: [
           basicSetup,
           javascript(),
+          editorTheme,
           EditorView.contentAttributes.of({ 'aria-label': ariaLabel }),
           readOnlyCompartment.current.of([EditorState.readOnly.of(readOnly), EditorView.editable.of(!readOnly)]),
           EditorView.updateListener.of((update) => {

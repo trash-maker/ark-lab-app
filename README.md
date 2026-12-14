@@ -7,6 +7,7 @@ Designer e simulatore di architetture a eventi in React + TypeScript, in un mono
   Ogni ingresso di un microservizio ha la sua funzione JavaScript; un ingresso senza funzione ignora i messaggi.
   La simulazione esegue il codice in un Web Worker con un timeout di 1 s.
   Il diagramma si salva nel browser (localStorage) e si importa o esporta in JSON.
+- **Tema chiaro e scuro**: segue il sistema; il selettore nell'intestazione lo forza e la scelta resta salvata.
 
 ## Requisiti
 
@@ -55,11 +56,14 @@ La webapp è pubblicata su GitHub Pages: <https://trash-maker.github.io/ark-lab-
 src/
 ├── App.tsx                      # definizione del routing
 ├── routes.ts                    # percorsi delle pagine
+├── theme/                       # logica del tema (hook useTheme)
+├── styles/global.css            # palette e token colore (light-dark)
 ├── components/                  # componenti dumb comuni a più pagine
 │   ├── button/
 │   ├── footer/
 │   ├── form-field/
-│   └── header/
+│   ├── header/
+│   └── theme-toggle/
 └── pages/
     ├── designer/
     │   ├── DesignerPage.tsx     # page: selezione, modifiche, simulazione
@@ -89,6 +93,7 @@ src/
 - Le cartelle hanno nomi in minuscolo kebab-case (`feature-card/`); i file dei componenti sono in PascalCase.
 - Ogni componente vive nella sua cartella con `Componente.tsx`, `Componente.module.css` e un `index.ts` che lo esporta.
 - L'alias `@/` punta a `src/`.
+- I colori si usano solo tramite le variabili di `styles/global.css` (es. `var(--color-text)`, `var(--teal-700)`): ognuna ha il valore chiaro e quello scuro.
 
 ## Commit e release
 

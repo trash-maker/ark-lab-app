@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ThemeToggle, type ThemeOption } from '@/components/theme-toggle';
 import styles from './Header.module.css';
 
 /** Link a un'ancora della pagina (`href`) o a una route dell'app (`to`). */
@@ -8,9 +9,11 @@ export interface HeaderProps {
   brand: string;
   brandHref: string;
   links: NavLink[];
+  theme: ThemeOption;
+  onThemeChange: (theme: ThemeOption) => void;
 }
 
-export function Header({ brand, brandHref, links }: HeaderProps) {
+export function Header({ brand, brandHref, links, theme, onThemeChange }: HeaderProps) {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
@@ -32,6 +35,7 @@ export function Header({ brand, brandHref, links }: HeaderProps) {
             ))}
           </ul>
         </nav>
+        <ThemeToggle value={theme} onChange={onThemeChange} />
       </div>
     </header>
   );

@@ -2,7 +2,7 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  background: #fff;
+  background: var(--color-elevated);
   border-top: 1px solid var(--color-border);
 }
 
@@ -27,7 +27,7 @@
 }
 
 .active {
-  color: #3730a3;
+  color: var(--indigo-800);
   border-bottom-color: var(--color-primary);
 }
 
@@ -54,37 +54,37 @@
 
 .time {
   flex: 0 0 56px;
-  color: #64748b;
+  color: var(--slate-500);
 }
 
 .trigger {
-  color: #6d28d9;
+  color: var(--violet-700);
 }
 
 .message {
-  color: #3730a3;
+  color: var(--indigo-800);
 }
 
 .ignored,
 .muted {
-  color: #64748b;
+  color: var(--slate-500);
 }
 
 .database {
-  color: #0f766e;
+  color: var(--teal-700);
 }
 
 .log {
-  color: #334155;
+  color: var(--slate-700);
 }
 
 .error {
-  color: #b91c1c;
+  color: var(--red-700);
   font-weight: 600;
 }
 
 .info {
-  color: #475569;
+  color: var(--slate-600);
 }
 
 .event span:last-child {
@@ -104,12 +104,12 @@
 
 .topicName {
   font-weight: 700;
-  color: #c2410c;
+  color: var(--orange-700);
 }
 
 .dbName {
   font-weight: 700;
-  color: #0f766e;
+  color: var(--teal-700);
 }
 
 .pre {

@@ -32,8 +32,8 @@
 
 .secondary {
   background: transparent;
-  color: var(--color-primary);
-  border-color: var(--color-primary);
+  color: var(--color-primary-text);
+  border-color: var(--color-primary-text);
 }
 
 .secondary:hover:not(:disabled) {

@@ -15,7 +15,7 @@ export interface DatabaseFormProps {
 
 export function DatabaseForm(props: DatabaseFormProps) {
   return (
-    <div className={styles.form} style={{ ['--tone-bg' as string]: '#ccfbf1', ['--tone-fg' as string]: '#115e59' }}>
+    <div className={styles.form} style={{ ['--tone-bg' as string]: 'var(--teal-100)', ['--tone-fg' as string]: 'var(--teal-800)' }}>
       <div className={styles.kind}>
         <span className={styles.glyph} aria-hidden="true">
           DB

@@ -1,6 +1,6 @@
 .handle {
   width: 14px;
   height: 14px;
-  background: #fff;
-  border: 3px solid #0f766e;
+  background: var(--color-elevated);
+  border: 3px solid var(--teal-700);
 }

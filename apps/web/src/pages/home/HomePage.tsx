@@ -2,6 +2,7 @@ import { useHref, useNavigate } from 'react-router-dom';
 import { Footer } from '@/components/footer';
 import { Header, type NavLink } from '@/components/header';
 import { routes } from '@/routes';
+import { useTheme } from '@/theme';
 import { CtaBanner } from './components/cta-banner';
 import { FeatureList, type Feature } from './components/feature-list';
 import { Hero } from './components/hero';
@@ -62,12 +63,13 @@ const STEPS: Step[] = [
 
 export function HomePage() {
   const navigate = useNavigate();
+  const { theme, setTheme } = useTheme();
   const homeHref = useHref(routes.home);
   const openDesigner = () => navigate(routes.designer);
 
   return (
     <div className={styles.page}>
-      <Header brand="Ark Lab" brandHref={homeHref} links={NAV_LINKS} />
+      <Header brand="Ark Lab" brandHref={homeHref} links={NAV_LINKS} theme={theme} onThemeChange={setTheme} />
       <main>
         <Hero
           title="Progetta e simula architetture a eventi"

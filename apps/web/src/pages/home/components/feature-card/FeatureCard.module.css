@@ -12,8 +12,8 @@
   height: 2.75rem;
   padding: 0 0.5rem;
   border-radius: 10px;
-  background: #e0e7ff;
-  color: #3730a3;
+  background: var(--indigo-100);
+  color: var(--indigo-800);
   font-weight: 800;
 }
 

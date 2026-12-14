@@ -150,7 +150,7 @@ function Canvas(props: DesignerCanvasProps) {
         minZoom={0.3}
         proOptions={{ hideAttribution: false }}
       >
-        <Background gap={20} color="#cbd5e1" />
+        <Background gap={20} color="var(--slate-300)" />
         <Controls showInteractive={false} />
         <MiniMap pannable zoomable className={styles.minimap} />
       </ReactFlow>

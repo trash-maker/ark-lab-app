@@ -35,7 +35,7 @@
   padding: 10px;
   max-height: 240px;
   overflow: auto;
-  background: #f1f5f9;
+  background: var(--slate-100);
   border-radius: 8px;
   font-size: 0.75rem;
   white-space: pre-wrap;
@@ -61,9 +61,9 @@
   height: 38px;
   font: inherit;
   font-weight: 600;
-  color: #b91c1c;
-  background: #fff;
-  border: 1px solid #fecaca;
+  color: var(--red-700);
+  background: var(--color-elevated);
+  border: 1px solid var(--red-200);
   border-radius: 8px;
   cursor: pointer;
 }

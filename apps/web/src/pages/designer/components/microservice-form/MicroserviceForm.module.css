@@ -17,8 +17,8 @@
   border-radius: 7px;
   display: grid;
   place-items: center;
-  background: #e0e7ff;
-  color: #3730a3;
+  background: var(--indigo-100);
+  color: var(--indigo-800);
   font-weight: 800;
   font-size: 0.75rem;
 }
@@ -35,7 +35,7 @@
 .legend {
   font-size: 0.75rem;
   font-weight: 600;
-  color: #334155;
+  color: var(--slate-700);
   margin-bottom: 6px;
 }
 
@@ -54,8 +54,8 @@
   flex: 0 0 36px;
   font-size: 1rem;
   color: var(--color-muted);
-  background: #fff;
-  border: 1px solid #cbd5e1;
+  background: var(--color-elevated);
+  border: 1px solid var(--slate-300);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -65,8 +65,8 @@
   padding: 6px 10px;
   font: inherit;
   font-size: 0.75rem;
-  background: #fff;
-  border: 1px dashed #94a3b8;
+  background: var(--color-elevated);
+  border: 1px dashed var(--slate-400);
   border-radius: 8px;
   cursor: pointer;
 }
@@ -77,8 +77,8 @@
   gap: 8px;
   padding: 10px;
   border-radius: 8px;
-  background: #fef2f2;
-  color: #7f1d1d;
+  background: var(--red-50);
+  color: var(--red-900);
   font-size: 0.75rem;
 }
 
@@ -107,8 +107,8 @@
 }
 
 .secondary {
-  border: 1px solid #cbd5e1;
-  background: #fff;
+  border: 1px solid var(--slate-300);
+  background: var(--color-elevated);
 }
 
 .primary {
@@ -120,7 +120,7 @@
 
 .databases {
   font-size: 0.8125rem;
-  color: #0f766e;
+  color: var(--teal-700);
 }
 
 .logic {
@@ -153,7 +153,7 @@
 }
 
 .tabActive {
-  color: #3730a3;
+  color: var(--indigo-800);
   border-bottom-color: var(--color-primary);
 }
 
@@ -169,11 +169,11 @@
 }
 
 .missing {
-  border: 2px dashed #64748b;
+  border: 2px dashed var(--slate-500);
 }
 
 .shared {
-  background: #94a3b8;
+  background: var(--slate-400);
 }
 
 .empty {
@@ -181,11 +181,11 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px;
-  border: 1px dashed #94a3b8;
+  border: 1px dashed var(--slate-400);
   border-radius: 8px;
   background: var(--color-surface);
   font-size: 0.8125rem;
-  color: #334155;
+  color: var(--slate-700);
 }
 
 .hint {
@@ -197,9 +197,9 @@
 .delete {
   font: inherit;
   font-weight: 600;
-  color: #b91c1c;
-  background: #fff;
-  border: 1px solid #fecaca;
+  color: var(--red-700);
+  background: var(--color-elevated);
+  border: 1px solid var(--red-200);
   border-radius: 8px;
   cursor: pointer;
 }

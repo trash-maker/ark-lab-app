@@ -53,19 +53,19 @@ export function LibraryPanel({ items, disabled, onAdd }: LibraryPanelProps) {
         <strong>Collegamenti</strong>
         <span>
           <svg width="34" height="8" aria-hidden="true">
-            <path d="M0 4h34" stroke="#64748b" strokeWidth="2" />
+            <path d="M0 4h34" style={{ stroke: 'var(--slate-500)' }} strokeWidth="2" />
           </svg>
           messaggi
         </span>
         <span>
           <svg width="34" height="8" aria-hidden="true">
-            <path d="M0 4h34" stroke="#0f766e" strokeWidth="2" strokeDasharray="5 4" />
+            <path d="M0 4h34" style={{ stroke: 'var(--teal-700)' }} strokeWidth="2" strokeDasharray="5 4" />
           </svg>
           accesso al database
         </span>
         <span>
           <svg width="14" height="14" aria-hidden="true">
-            <circle cx="7" cy="7" r="5" fill="#fff" stroke="#64748b" strokeWidth="2.5" strokeDasharray="2.5 2" />
+            <circle cx="7" cy="7" r="5" style={{ fill: 'var(--color-elevated)', stroke: 'var(--slate-500)' }} strokeWidth="2.5" strokeDasharray="2.5 2" />
           </svg>
           ingresso senza funzione
         </span>

@@ -1,6 +1,7 @@
 import type { ChangeEvent } from 'react';
 import { useRef } from 'react';
 import { Link } from 'react-router-dom';
+import { ThemeToggle, type ThemeOption } from '@/components/theme-toggle';
 import styles from './DesignerToolbar.module.css';
 
 export interface DesignerToolbarProps {
@@ -19,6 +20,8 @@ export interface DesignerToolbarProps {
   onStep: () => void;
   onReset: () => void;
   onSpeedChange: (speed: number) => void;
+  theme: ThemeOption;
+  onThemeChange: (theme: ThemeOption) => void;
 }
 
 export function DesignerToolbar(props: DesignerToolbarProps) {
@@ -112,6 +115,7 @@ export function DesignerToolbar(props: DesignerToolbarProps) {
             </option>
           ))}
         </select>
+        <ThemeToggle value={props.theme} onChange={props.onThemeChange} />
       </div>
     </header>
   );

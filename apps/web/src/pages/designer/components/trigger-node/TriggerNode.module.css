@@ -1,7 +1,7 @@
 .handle {
   width: 14px;
   height: 14px;
-  background: #fff;
+  background: var(--color-elevated);
   border: 3px solid var(--color-primary);
 }
 

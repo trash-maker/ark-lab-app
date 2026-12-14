@@ -19,7 +19,7 @@ export interface TriggerFormProps {
 export function TriggerForm(props: TriggerFormProps) {
   const manual = props.variant === 'manual';
   return (
-    <div className={styles.form} style={{ ['--tone-bg' as string]: '#ede9fe', ['--tone-fg' as string]: '#5b21b6' }}>
+    <div className={styles.form} style={{ ['--tone-bg' as string]: 'var(--violet-100)', ['--tone-fg' as string]: 'var(--violet-800)' }}>
       <div className={styles.kind}>
         <span className={styles.glyph} aria-hidden="true">
           {manual ? '▶' : '↻'}

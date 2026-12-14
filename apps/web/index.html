@@ -4,6 +4,14 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Applica il tema salvato prima del primo render, per evitare il lampo chiaro/scuro.
+      try {
+        var theme = localStorage.getItem('ark-lab:theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    </script>
     <meta name="description" content="Ark Lab — la webapp per far crescere le tue idee." />
     <title>Ark Lab</title>
   </head>

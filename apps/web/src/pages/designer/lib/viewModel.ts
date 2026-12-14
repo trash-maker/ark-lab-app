@@ -59,7 +59,7 @@ export function buildCanvasEdges(diagram: Diagram, sim: SimState, selection: Can
     const active = sim.time > 0 && last !== undefined && last >= sim.time - TICK_MS;
     const selected = selection?.kind === 'edge' && selection.id === e.id;
     const isDb = e.kind === 'database';
-    const color = selected ? '#0f172a' : active ? '#4f46e5' : isDb ? '#0f766e' : '#64748b';
+    const color = selected ? 'var(--slate-900)' : active ? 'var(--indigo-600)' : isDb ? 'var(--teal-700)' : 'var(--slate-500)';
     const count = sim.edgeMessages[e.id]?.length ?? 0;
     return {
       id: e.id,

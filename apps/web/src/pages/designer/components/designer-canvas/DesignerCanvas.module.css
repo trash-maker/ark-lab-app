@@ -5,13 +5,20 @@
   background: var(--color-surface);
 }
 
-/* React Flow segue il tema del sistema: l'app è solo chiara. */
+/* React Flow userebbe il tema del sistema: segue invece quello scelto nell'app. */
 .canvas :global(.react-flow) {
-  color-scheme: light;
+  color-scheme: inherit;
+  --xy-background-color: var(--color-surface);
+  --xy-minimap-background-color: var(--color-elevated);
+  --xy-controls-button-background-color: var(--color-elevated);
+  --xy-controls-button-background-color-hover: var(--slate-100);
+  --xy-controls-button-color: var(--color-text);
+  --xy-controls-button-border-color: var(--color-border);
+  --xy-attribution-background-color: transparent;
 }
 
 .canvas :global(.react-flow__edge-textbg) {
-  fill: #fff;
+  fill: var(--color-elevated);
 }
 
 .canvas :global(.react-flow__edge-text) {

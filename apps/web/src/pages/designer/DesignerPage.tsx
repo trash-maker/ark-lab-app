@@ -28,6 +28,7 @@ import {
 import { databaseContent, parseInitialData } from '@ark-lab/sim-engine';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { routes } from '@/routes';
+import { useTheme } from '@/theme';
 import { DatabaseForm } from './components/database-form';
 import { DesignerCanvas, type CanvasApi, type CanvasSelection } from './components/designer-canvas';
 import { DesignerToolbar } from './components/designer-toolbar';
@@ -77,6 +78,7 @@ function payloadError(payload: string): string | undefined {
 export function DesignerPage() {
   const { diagram, update, replace } = useDiagram();
   const sim = useSimulation(diagram);
+  const { theme, setTheme } = useTheme();
   const locked = sim.running;
 
   const [selection, setSelection] = useState<CanvasSelection>(null);
@@ -352,6 +354,8 @@ export function DesignerPage() {
         onStep={sim.step}
         onReset={sim.reset}
         onSpeedChange={sim.setSpeed}
+        theme={theme}
+        onThemeChange={setTheme}
       />
       <div className={styles.workspace}>
         <LibraryPanel items={LIBRARY} disabled={locked} onAdd={(type) => add(type)} />

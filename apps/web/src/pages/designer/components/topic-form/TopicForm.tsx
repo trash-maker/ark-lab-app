@@ -14,7 +14,7 @@ export interface TopicFormProps {
 
 export function TopicForm(props: TopicFormProps) {
   return (
-    <div className={styles.form} style={{ ['--tone-bg' as string]: '#ffedd5', ['--tone-fg' as string]: '#9a3412' }}>
+    <div className={styles.form} style={{ ['--tone-bg' as string]: 'var(--orange-100)', ['--tone-fg' as string]: 'var(--orange-800)' }}>
       <div className={styles.kind}>
         <span className={styles.glyph} aria-hidden="true">
           K

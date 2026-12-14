@@ -1,6 +1,6 @@
 .shell {
   position: relative;
-  background: #fff;
+  background: var(--color-elevated);
   border: 2px solid var(--tone-border);
   box-shadow: 0 2px 6px rgb(15 23 42 / 8%);
   color: var(--color-text);
@@ -18,31 +18,31 @@
 }
 
 .microservice {
-  --tone-border: #a5b4fc;
-  --tone-bg: #e0e7ff;
-  --tone-fg: #3730a3;
+  --tone-border: var(--indigo-300);
+  --tone-bg: var(--indigo-100);
+  --tone-fg: var(--indigo-800);
 }
 
 .topic {
-  --tone-border: #fdba74;
-  --tone-bg: #ffedd5;
-  --tone-fg: #9a3412;
-  background: #fff7ed;
+  --tone-border: var(--orange-300);
+  --tone-bg: var(--orange-100);
+  --tone-fg: var(--orange-800);
+  background: var(--orange-50);
 }
 
 .database {
-  --tone-border: #5eead4;
-  --tone-bg: #ccfbf1;
-  --tone-fg: #115e59;
-  background: #f0fdfa;
+  --tone-border: var(--teal-300);
+  --tone-bg: var(--teal-100);
+  --tone-fg: var(--teal-800);
+  background: var(--teal-50);
   border-radius: 14px / 22px;
 }
 
 .trigger {
-  --tone-border: #c4b5fd;
-  --tone-bg: #ede9fe;
-  --tone-fg: #5b21b6;
-  background: #faf5ff;
+  --tone-border: var(--violet-300);
+  --tone-bg: var(--violet-100);
+  --tone-fg: var(--violet-800);
+  background: var(--violet-50);
 }
 
 .selected {
@@ -51,7 +51,7 @@
 }
 
 .error {
-  border-color: #dc2626;
+  border-color: var(--red-600);
 }
 
 .header {

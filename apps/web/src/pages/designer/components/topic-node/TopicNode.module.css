@@ -1,8 +1,8 @@
 .handle {
   width: 14px;
   height: 14px;
-  background: #fff;
-  border: 3px solid #475569;
+  background: var(--color-elevated);
+  border: 3px solid var(--slate-600);
 }
 
 .out {

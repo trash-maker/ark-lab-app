@@ -1,5 +1,5 @@
 .editor {
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--slate-300);
   border-radius: 8px;
   overflow: hidden;
   font-size: 0.75rem;
