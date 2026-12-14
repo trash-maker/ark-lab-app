@@ -26,6 +26,9 @@ Webapp in React + TypeScript, in un monorepo gestito con [Turborepo](https://tur
   Ogni ingresso di un microservizio ha la sua funzione JavaScript; un ingresso senza funzione ignora i messaggi.
   La simulazione esegue il codice in un Web Worker con un timeout di 1 s.
   Il diagramma si salva nel browser (localStorage) e si importa o esporta in JSON.
+  Si esporta anche in formato [draw.io](https://www.drawio.com/) (`.drawio`), da aprire e ritoccare in diagrams.net:
+  ogni componente mantiene colori e porte, i collegamenti partono e arrivano sulla porta giusta,
+  e codice delle funzioni, messaggi dei trigger e dati iniziali dei database diventano tooltip.
 - **Tema chiaro e scuro**: segue il sistema; il selettore nell'intestazione lo forza e la scelta resta salvata.
 
 ## Requisiti
