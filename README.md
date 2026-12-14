@@ -51,12 +51,17 @@ npm run preview      # build + anteprima della build di produzione
 
 La webapp è pubblicata su GitHub Pages: <https://trash-maker.github.io/ark-lab-app/>
 
-- Il workflow `.github/workflows/deploy.yml` compila e pubblica a ogni push sul branch predefinito del repository; si può avviare anche a mano da *Actions → Deploy GitHub Pages → Run workflow*.
+- Il sito si pubblica **solo allo stacco di una release**: dopo aver creato la release GitHub, il workflow `.github/workflows/release.yml` avvia `.github/workflows/deploy.yml`, che compila il codice del tag. I push su `main` non cambiano il sito.
+- Si pubblica solo l'ultima versione stabile: una pre-release (`vX.Y.Z-beta.1`) o la release creata a posteriori di una versione precedente non sostituiscono il sito.
+- Per ripubblicare a mano: *Actions → Deploy GitHub Pages → Run workflow*, con il tag da pubblicare (vuoto = ultima release).
 - In CI la variabile `BASE_PATH` (`/ark-lab-app/`) imposta il `base` di Vite e il `basename` del router; in locale vale `/`.
 - `404.html` è una copia di `index.html`, così i link diretti alle pagine dell'app funzionano anche su Pages.
 - Prova locale con il percorso di Pages: `BASE_PATH=/ark-lab-app/ npm run build`, poi `npm run preview` e apri `http://localhost:4173/ark-lab-app/` (su Windows PowerShell: `$env:BASE_PATH="/ark-lab-app/"; npm run build`).
 
-**Configurazione una tantum:** in *Settings → Pages → Build and deployment → Source* selezionare **GitHub Actions**.
+**Configurazione una tantum:**
+
+- in *Settings → Pages → Build and deployment → Source* selezionare **GitHub Actions**;
+- in *Settings → Environments → github-pages → Deployment branches and tags* aggiungere la regola di tipo **Tag** `v*`, oltre a `main`: al push di un tag il deploy parte dal tag e senza questa regola viene rifiutato.
 
 ## Struttura del monorepo
 
@@ -189,4 +194,4 @@ git push --follow-tags origin main
 
 `npm run release` aggiorna le versioni nei `package.json`, aggiunge in cima a [`CHANGELOG.md`](./CHANGELOG.md) la voce della nuova versione, crea il commit `chore(release): vX.Y.Z` e il tag `vX.Y.Z`. La configurazione (sezioni del changelog, file da aggiornare) è in `.versionrc.json`.
 
-Al push del tag, il workflow `.github/workflows/release.yml` crea la **release GitHub** con le note della versione prese da `CHANGELOG.md`. Si può avviare anche a mano da *Actions → Release GitHub → Run workflow*, indicando il tag: se non esiste ancora, viene creato sul commit o branch indicato in *target*.
+Al push del tag, il workflow `.github/workflows/release.yml` crea la **release GitHub** con le note della versione prese da `CHANGELOG.md`. Si può avviare anche a mano da *Actions → Release GitHub → Run workflow*, indicando il tag: se non esiste ancora, viene creato sul commit o branch indicato in *target*. Se è l'ultima versione stabile, al termine pubblica anche il sito su GitHub Pages (vedi [Deploy](#deploy)).

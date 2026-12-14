@@ -4,6 +4,7 @@ name: Release GitHub
 # - Automatico: al push di un tag vX.Y.Z (es. `git push --follow-tags origin main` dopo `npm run release`).
 # - Manuale: da Actions → Release GitHub → Run workflow, indicando il tag; se il tag non esiste
 #   ancora viene creato sul commit indicato in "target".
+# Dopo la release pubblica il sito su GitHub Pages (workflow deploy.yml), se è l'ultima versione stabile.
 
 on:
   push:
@@ -29,6 +30,9 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.latest.outputs.deploy }}
+      tag: ${{ steps.latest.outputs.tag }}
     env:
       TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
       TARGET: ${{ inputs.target }}
@@ -98,3 +102,29 @@ jobs:
             args+=(--prerelease)
           fi
           gh release create "$TAG" "${args[@]}"
+
+      # Si pubblica solo l'ultima versione stabile: una release creata a posteriori per una versione
+      # precedente, o una pre-release, non sostituisce il sito.
+      - name: Decide se pubblicare il sito
+        id: latest
+        if: steps.tag.outputs.exists == 'false'
+        run: |
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          LATEST="$(gh release list --exclude-drafts --exclude-pre-releases --limit 100 --json tagName --jq '.[].tagName' | sort -V | tail -n 1)"
+          if [[ "$TAG" != *-* && "$TAG" == "$LATEST" ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Il sito resta su $LATEST: $TAG non è l'ultima versione stabile."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: release
+    if: needs.release.outputs.deploy == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
