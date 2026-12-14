@@ -1,0 +1,34 @@
+.banner {
+  padding: 4rem 1.5rem;
+  background: #1e1b4b;
+  color: #fff;
+}
+
+.inner {
+  max-width: 640px;
+  margin: 0 auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.title {
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.description {
+  color: #c7d2fe;
+}
+
+.button {
+  margin-top: 0.5rem;
+  background: #fff;
+  color: #1e1b4b;
+}
+
+.button:hover:not(:disabled) {
+  background: #e0e7ff;
+}

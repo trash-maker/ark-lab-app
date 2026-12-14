@@ -6,7 +6,15 @@
 }
 
 .icon {
-  font-size: 2rem;
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  padding: 0 0.5rem;
+  border-radius: 10px;
+  background: #e0e7ff;
+  color: #3730a3;
+  font-weight: 800;
 }
 
 .title {
