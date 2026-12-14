@@ -168,22 +168,31 @@ export async function executeService(request: ExecutionRequest): Promise<Executi
       const fn = `http.${method.toLowerCase()}()`;
       const reachable = Object.keys(service.calls);
       if (typeof target !== 'string') throw new Error(`${fn}: il primo argomento è il nome del microservizio da chiamare.`);
-      const targetId = service.calls[target];
-      if (!targetId || !request.services[targetId]) {
+      const link = service.calls[target];
+      const callee = link && request.services[link.id];
+      if (!link || !callee) {
         throw new Error(
-          `${fn}: «${service.name}» non è collegato a «${target}». Collega il suo client REST all'API REST di «${target}». ` +
+          `${fn}: «${service.name}» non è collegato a «${target}». Collega «chiamate REST» a un endpoint di «${target}». ` +
             `Servizi chiamabili: ${reachable.join(', ') || 'nessuno'}.`,
         );
       }
       if (typeof path !== 'string' || !path.startsWith('/')) throw new Error(`${fn}: il percorso deve iniziare con «/», es. '/ordini/42'.`);
+      const routed = route(callee, method, path);
+      const endpointId = routed.match?.endpoint.id;
+      if (routed.match && !link.endpoints.includes(routed.match.endpoint.id)) {
+        throw new Error(
+          `${fn}: ${endpointLabel(routed.match.endpoint)} di ${callee.name} non è collegato a ${service.name}: ` +
+            `collega «chiamate REST» a quell'endpoint.`,
+        );
+      }
       if (depth >= MAX_CALL_DEPTH) {
         throw new Error(`${fn}: troppe chiamate annidate (massimo ${MAX_CALL_DEPTH}). C'è un ciclo di chiamate?`);
       }
       const requestBody = toJson(body, 'Il corpo della richiesta');
       const callId = ++callSeq;
-      trace.push({ type: 'request', callId, from: service.id, to: targetId, method, path, body: requestBody });
-      const response = await handle(request.services[targetId]!, method, path, requestBody, depth + 1);
-      trace.push({ type: 'response', callId, from: service.id, to: targetId, method, path, requestBody, ...response });
+      trace.push({ type: 'request', callId, from: service.id, to: callee.id, endpointId, method, path, body: requestBody });
+      const response = await handle(callee, method, routed, requestBody, depth + 1);
+      trace.push({ type: 'response', callId, from: service.id, to: callee.id, endpointId, method, path, requestBody, ...response });
       return { status: response.status, body: clone(response.body) };
     };
 
@@ -215,12 +224,22 @@ export async function executeService(request: ExecutionRequest): Promise<Executi
     return frame;
   };
 
-  /** Risposta di un microservizio a una richiesta REST. */
-  async function handle(service: ServiceContext, method: HttpMethod, rawPath: string, body: Json, depth: number): Promise<{ status: number; body: Json }> {
+  /** Endpoint di un microservizio che corrisponde a una richiesta. */
+  const route = (service: ServiceContext, method: HttpMethod, rawPath: string) => {
     const [path = '/', queryString = ''] = rawPath.split('?');
     const query = Object.fromEntries(new URLSearchParams(queryString));
     const matches = service.endpoints.map((e) => ({ endpoint: e, params: matchPath(e.path, path) })).filter((m) => m.params);
-    const match = matches.find((m) => m.endpoint.method === method);
+    return { path, query, matches, match: matches.find((m) => m.endpoint.method === method) };
+  };
+
+  /** Risposta di un microservizio a una richiesta REST. */
+  async function handle(
+    service: ServiceContext,
+    method: HttpMethod,
+    { path, query, matches, match }: ReturnType<typeof route>,
+    body: Json,
+    depth: number,
+  ): Promise<{ status: number; body: Json }> {
     if (!match) {
       if (matches.length > 0) {
         const allowed = matches.map((m) => m.endpoint.method).join(', ');
