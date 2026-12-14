@@ -65,6 +65,10 @@
   color: var(--indigo-800);
 }
 
+.rest {
+  color: var(--sky-700);
+}
+
 .ignored,
 .muted {
   color: var(--slate-500);

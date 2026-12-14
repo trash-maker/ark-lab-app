@@ -12,7 +12,11 @@ export function InspectorHelp() {
           Per collegare, trascina da un pallino di <strong>uscita</strong> (a destra) a uno di <strong>ingresso</strong> (a sinistra). Il
           pallino verde in basso di un microservizio si collega a un database.
         </li>
-        <li>Un ingresso tratteggiato non ha una funzione: i suoi messaggi vengono ignorati.</li>
+        <li>
+          Per le <strong>chiamate REST</strong>, collega il pallino azzurro in basso a destra di un microservizio (client) a quello in alto
+          di un altro (API), poi aggiungi i suoi endpoint nelle proprietà. Nel codice: <code>await http.get('servizio', '/percorso')</code>.
+        </li>
+        <li>Un ingresso tratteggiato non ha una funzione: i suoi messaggi vengono ignorati. Un endpoint senza funzione risponde 501.</li>
         <li>
           Premi <strong>Avvia</strong> o <strong>Step</strong> per simulare; il ▶ viola su un trigger manuale invia un messaggio.
         </li>

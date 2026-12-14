@@ -1,7 +1,7 @@
 import styles from './EventConsole.module.css';
 
 export type ConsoleTab = 'events' | 'topics' | 'databases';
-export type EventTone = 'trigger' | 'message' | 'ignored' | 'database' | 'log' | 'error' | 'info';
+export type EventTone = 'trigger' | 'message' | 'rest' | 'ignored' | 'database' | 'log' | 'error' | 'info';
 
 export interface ConsoleEvent {
   id: number;

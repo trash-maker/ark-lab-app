@@ -1,14 +1,19 @@
 import {
   addEdge,
+  addEndpoint,
   addNode,
   addPort,
   createExampleDiagram,
+  endpointLabel,
+  endpointPathError,
+  endpointTemplate,
   exportDrawio,
   handlerTemplate,
   hasHandler,
   moveNode,
   parseDiagram,
   removeEdge,
+  removeEndpoint,
   removeNode,
   removePort,
   renameDiagram,
@@ -16,6 +21,7 @@ import {
   serializeDiagram,
   setHandler,
   setSharedCode,
+  updateEndpoint,
   updateNode,
   validateConnection,
   type DatabaseNode,
@@ -53,6 +59,7 @@ import {
   buildDatabaseSections,
   buildTopicSections,
   describePort,
+  formatEdgeMessage,
   formatTime,
 } from './lib/viewModel';
 import styles from './DesignerPage.module.css';
@@ -224,13 +231,13 @@ export function DesignerPage() {
 
   const renderInspector = () => {
     if (selectedEdge) {
-      const db = selectedEdge.kind === 'database';
+      const db = selectedEdge.kind !== 'message';
       return (
         <EdgeDetails
           kind={selectedEdge.kind}
           from={describePort(diagram, selectedEdge.source.nodeId, selectedEdge.source.portId, !db)}
           to={describePort(diagram, selectedEdge.target.nodeId, selectedEdge.target.portId, !db)}
-          messages={(sim.state.edgeMessages[selectedEdge.id] ?? []).map((m) => `${formatTime(m.time)}  ${JSON.stringify(m.message)}`)}
+          messages={(sim.state.edgeMessages[selectedEdge.id] ?? []).map((m) => formatEdgeMessage(selectedEdge.kind, m))}
           locked={locked}
           onDelete={() => deleteEdge(selectedEdge.id)}
         />
@@ -245,22 +252,36 @@ export function DesignerPage() {
     switch (selectedNode.type) {
       case 'microservice': {
         const node = selectedNode;
+        const stateOf = (portId: string) => (hasHandler(node, portId) ? ('code' as const) : ('missing' as const));
         const tabs: CodeTab[] = [
-          ...node.inputs.map((p) => ({ id: p.id, label: p.name, state: hasHandler(node, p.id) ? ('code' as const) : ('missing' as const) })),
-          { id: SHARED_TAB, label: 'comune', state: 'shared' },
+          ...node.inputs.map((p) => ({ id: p.id, label: p.name, kind: 'input' as const, state: stateOf(p.id) })),
+          ...node.endpoints.map((e) => ({ id: e.id, label: endpointLabel(e), kind: 'endpoint' as const, state: stateOf(e.id) })),
+          { id: SHARED_TAB, label: 'comune', kind: 'shared', state: 'shared' },
         ];
         const activeTab = tabs.find((t) => t.id === codeTab) ?? tabs[0]!;
         const activeCode = activeTab.state === 'shared' ? node.sharedCode : activeTab.state === 'code' ? (node.handlers[activeTab.id] ?? '') : null;
-        const databases = diagram.edges
-          .filter((e) => e.kind === 'database' && e.source.nodeId === id)
-          .map((e) => diagram.nodes.find((n) => n.id === e.target.nodeId)?.name ?? '?');
+        const linked = (kind: 'database' | 'rest') =>
+          diagram.edges.filter((e) => e.kind === kind && e.source.nodeId === id).map((e) => diagram.nodes.find((n) => n.id === e.target.nodeId)?.name ?? '?');
+        const databases = linked('database');
+        const endpoints = node.endpoints.map((e) => ({
+          ...e,
+          hasHandler: hasHandler(node, e.id),
+          confirmingRemoval: confirmRemoval === e.id,
+          error:
+            endpointPathError(e.path) ??
+            (node.endpoints.some((o) => o.id !== e.id && o.method === e.method && o.path.replace(/\/+$/, '') === e.path.replace(/\/+$/, ''))
+              ? `${endpointLabel(e)} è già definito: le richieste andranno al primo.`
+              : undefined),
+        }));
         return (
           <MicroserviceForm
             nodeId={id}
             name={node.name}
             inputs={node.inputs.map((p) => ({ ...p, hasHandler: hasHandler(node, p.id), confirmingRemoval: confirmRemoval === p.id }))}
             outputs={node.outputs}
+            endpoints={endpoints}
             databases={databases}
+            calls={linked('rest')}
             tabs={tabs}
             activeTab={activeTab}
             activeCode={activeCode}
@@ -286,11 +307,30 @@ export function DesignerPage() {
             onRenameOutput={(portId, name) => update((d) => renamePort(d, id, 'outputs', portId, name))}
             onRemoveOutput={(portId) => update((d) => removePort(d, id, 'outputs', portId))}
             onAddOutput={() => update((d) => addPort(d, id, 'outputs').diagram)}
+            onChangeEndpoint={(endpointId, patch) => update((d) => updateEndpoint(d, id, endpointId, patch))}
+            onRemoveEndpoint={(endpointId) => {
+              if (hasHandler(node, endpointId)) setConfirmRemoval(endpointId);
+              else update((d) => removeEndpoint(d, id, endpointId));
+            }}
+            onConfirmRemoveEndpoint={(endpointId) => {
+              update((d) => removeEndpoint(d, id, endpointId));
+              setConfirmRemoval(null);
+            }}
+            onAddEndpoint={() =>
+              update((d) => {
+                const result = addEndpoint(d, id);
+                setCodeTab(result.endpointId);
+                return result.diagram;
+              })
+            }
             onSelectTab={setCodeTab}
             onCodeChange={(code) =>
               update((d) => (activeTab.state === 'shared' ? setSharedCode(d, id, code) : setHandler(d, id, activeTab.id, code)))
             }
-            onCreateHandler={() => update((d) => setHandler(d, id, activeTab.id, handlerTemplate(node, activeTab.label)))}
+            onCreateHandler={() => {
+              const endpoint = node.endpoints.find((e) => e.id === activeTab.id);
+              update((d) => setHandler(d, id, activeTab.id, endpoint ? endpointTemplate(endpoint) : handlerTemplate(node, activeTab.label)));
+            }}
             onRemoveHandler={() => update((d) => setHandler(d, id, activeTab.id, null))}
             onDelete={remove}
           />

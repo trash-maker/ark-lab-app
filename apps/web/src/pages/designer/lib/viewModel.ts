@@ -1,10 +1,20 @@
-import { hasHandler, portName, type DatabaseNode, type Diagram } from '@ark-lab/architecture-model';
-import { databaseContent, queuedByNode, TICK_MS, type SimState } from '@ark-lab/sim-engine';
+import { hasHandler, portName, type DatabaseNode, type Diagram, type EdgeKind } from '@ark-lab/architecture-model';
+import { databaseContent, queuedByNode, TICK_MS, type SimState, type TimedMessage } from '@ark-lab/sim-engine';
 import { MarkerType } from '@xyflow/react';
 import type { CanvasEdge, CanvasNode, CanvasSelection } from '../components/designer-canvas';
 import type { ConsoleEvent, ConsoleSection } from '../components/event-console';
 
 export const formatTime = (ms: number) => `${(ms / 1000).toFixed(1)} s`;
+
+/** Riga dello storico di un collegamento; per le chiamate REST: `POST /x {…} → 201 {…}`. */
+export function formatEdgeMessage(kind: EdgeKind, m: TimedMessage): string {
+  const msg = m.message;
+  if (kind === 'rest' && msg && typeof msg === 'object' && !Array.isArray(msg)) {
+    const body = msg.body === null || msg.body === undefined ? '' : ` ${JSON.stringify(msg.body)}`;
+    return `${formatTime(m.time)}  ${String(msg.richiesta)}${body} → ${String(msg.status)} ${JSON.stringify(msg.risposta)}`;
+  }
+  return `${formatTime(m.time)}  ${JSON.stringify(msg)}`;
+}
 
 /** Componenti del diagramma nel formato del canvas, con lo stato della simulazione. */
 export function buildCanvasNodes(
@@ -26,6 +36,7 @@ export function buildCanvasNodes(
             name: n.name,
             inputs: n.inputs.map((p) => ({ ...p, hasHandler: hasHandler(n, p.id) })),
             outputs: n.outputs,
+            endpoints: n.endpoints.map((e) => ({ ...e, hasHandler: hasHandler(n, e.id) })),
             queued: queued[n.id] ?? 0,
             error,
           },
@@ -52,6 +63,10 @@ export function buildCanvasNodes(
   });
 }
 
+const EDGE_COLOR: Record<EdgeKind, string> = { message: 'var(--slate-500)', database: 'var(--teal-700)', rest: 'var(--sky-600)' };
+const ACTIVE_COLOR: Record<EdgeKind, string> = { message: 'var(--indigo-600)', database: 'var(--indigo-600)', rest: 'var(--sky-700)' };
+const EDGE_LABEL: Record<EdgeKind, string> = { message: 'Collegamento', database: 'Accesso al database', rest: 'Chiamate REST' };
+
 /** Collegamenti nel formato del canvas: evidenziati se attraversati nell'ultimo passo. */
 export function buildCanvasEdges(diagram: Diagram, sim: SimState, selection: CanvasSelection): CanvasEdge[] {
   return diagram.edges.map((e) => {
@@ -59,7 +74,7 @@ export function buildCanvasEdges(diagram: Diagram, sim: SimState, selection: Can
     const active = sim.time > 0 && last !== undefined && last >= sim.time - TICK_MS;
     const selected = selection?.kind === 'edge' && selection.id === e.id;
     const isDb = e.kind === 'database';
-    const color = selected ? 'var(--slate-900)' : active ? 'var(--indigo-600)' : isDb ? 'var(--teal-700)' : 'var(--slate-500)';
+    const color = selected ? 'var(--slate-900)' : active ? ACTIVE_COLOR[e.kind] : EDGE_COLOR[e.kind];
     const count = sim.edgeMessages[e.id]?.length ?? 0;
     return {
       id: e.id,
@@ -72,7 +87,7 @@ export function buildCanvasEdges(diagram: Diagram, sim: SimState, selection: Can
       label: !isDb && count > 0 ? String(count) : undefined,
       style: { stroke: color, strokeWidth: selected || active ? 3 : 2, strokeDasharray: isDb ? '6 5' : undefined },
       markerEnd: isDb ? undefined : { type: MarkerType.ArrowClosed, color },
-      ariaLabel: `Collegamento da ${diagram.nodes.find((n) => n.id === e.source.nodeId)?.name ?? ''} a ${diagram.nodes.find((n) => n.id === e.target.nodeId)?.name ?? ''}`,
+      ariaLabel: `${EDGE_LABEL[e.kind]} da ${diagram.nodes.find((n) => n.id === e.source.nodeId)?.name ?? ''} a ${diagram.nodes.find((n) => n.id === e.target.nodeId)?.name ?? ''}`,
     };
   });
 }

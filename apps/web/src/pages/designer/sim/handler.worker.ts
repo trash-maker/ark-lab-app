@@ -1,15 +1,15 @@
 /// <reference lib="webworker" />
-import { executeHandler, type HandlerRequest } from '@ark-lab/sim-engine';
+import { executeService, type ExecutionRequest } from '@ark-lab/sim-engine';
 
 interface WorkerRequest {
   id: number;
-  request: HandlerRequest;
+  request: ExecutionRequest;
 }
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
 
 scope.onmessage = async (event: MessageEvent<WorkerRequest>) => {
   const { id, request } = event.data;
-  const result = await executeHandler(request);
+  const result = await executeService(request);
   scope.postMessage({ id, result });
 };
