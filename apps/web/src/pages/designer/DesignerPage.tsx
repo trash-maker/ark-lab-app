@@ -4,6 +4,7 @@ import {
   addNode,
   addPort,
   callSnippet,
+  createEmptyDiagram,
   createExampleDiagram,
   endpointLabel,
   endpointPathError,
@@ -27,6 +28,7 @@ import {
   updateNode,
   validateConnection,
   type DatabaseNode,
+  type Diagram,
   type IntervalTriggerNode,
   type NodeType,
   type PortRef,
@@ -195,9 +197,7 @@ export function DesignerPage() {
   const importFile = async (file: File) => {
     try {
       const next = parseDiagram(await file.text());
-      replace(next);
-      sim.reset();
-      select(null);
+      startFrom(next);
       setNotice({ message: `Importato «${next.name}».`, tone: 'success' });
     } catch (error) {
       setNotice({ message: error instanceof Error ? error.message : 'Importazione non riuscita.', tone: 'error' });
@@ -217,11 +217,22 @@ export function DesignerPage() {
     URL.revokeObjectURL(url);
   };
 
-  const loadExample = () => {
-    if (!window.confirm('Sostituire il diagramma attuale con l’esempio? Le modifiche non esportate andranno perse.')) return;
-    replace(createExampleDiagram());
+  /** Sostituisce il diagramma, azzera la simulazione e inquadra il nuovo contenuto. */
+  const startFrom = (next: Diagram) => {
+    replace(next);
     sim.reset();
     select(null);
+    canvasApi.current?.fitView();
+  };
+  /** Chiede conferma solo se il diagramma attuale ha qualcosa da perdere. */
+  const confirmReplace = (what: string) =>
+    diagram.nodes.length === 0 ||
+    window.confirm(`Sostituire «${diagram.name}» con ${what}? Le modifiche non esportate andranno perse.`);
+  const newDiagram = () => {
+    if (confirmReplace('un diagramma vuoto')) startFrom(createEmptyDiagram());
+  };
+  const loadExample = () => {
+    if (confirmReplace('l’esempio')) startFrom(createExampleDiagram());
   };
 
   // ---------- viste ----------
@@ -432,6 +443,7 @@ export function DesignerPage() {
         onNameChange={(name) => update((d) => renameDiagram(d, name))}
         onImportFile={importFile}
         onExport={exportFile}
+        onNew={newDiagram}
         onLoadExample={loadExample}
         onToggleRunning={() => {
           if (!sim.running) setConsoleTab('events');
@@ -456,6 +468,15 @@ export function DesignerPage() {
         />
         <main className={styles.canvas}>
           {locked && <div className={styles.lockBanner}>Simulazione in corso · modifica bloccata</div>}
+          {diagram.nodes.length === 0 && (
+            <div className={styles.emptyState}>
+              <strong>Il diagramma è vuoto</strong>
+              <span>Trascina un componente dalla libreria, o cliccalo per aggiungerlo al centro.</span>
+              <button type="button" className={styles.emptyAction} onClick={loadExample}>
+                Oppure parti dall’esempio
+              </button>
+            </div>
+          )}
           <DesignerCanvas
             nodes={nodes}
             edges={edges}

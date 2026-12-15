@@ -26,6 +26,49 @@
   min-height: 0;
 }
 
+.emptyState {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  max-width: min(360px, 80%);
+  padding: 20px 24px;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--color-muted);
+  background: var(--color-elevated);
+  border: 1px dashed var(--slate-300);
+  border-radius: 12px;
+  /* Non intercetta il trascinamento dalla libreria né il pan: solo il pulsante è cliccabile. */
+  pointer-events: none;
+}
+
+.emptyState strong {
+  color: var(--color-text);
+}
+
+.emptyAction {
+  margin-top: 6px;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--color-primary);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.emptyAction:hover {
+  border-color: var(--color-primary);
+}
+
 .lockBanner {
   position: absolute;
   z-index: 5;

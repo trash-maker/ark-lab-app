@@ -16,6 +16,7 @@ export interface DesignerToolbarProps {
   onNameChange: (name: string) => void;
   onImportFile: (file: File) => void;
   onExport: (format: ExportFormat) => void;
+  onNew: () => void;
   onLoadExample: () => void;
   onToggleRunning: () => void;
   onStep: () => void;
@@ -60,12 +61,15 @@ export function DesignerToolbar(props: DesignerToolbarProps) {
       </div>
 
       <div className={styles.group}>
+        <button type="button" className={styles.button} onClick={props.onNew} disabled={props.locked} title="Inizia un diagramma vuoto">
+          Nuovo
+        </button>
         <button type="button" className={styles.button} onClick={() => fileRef.current?.click()} disabled={props.locked}>
           Importa
         </button>
         <input ref={fileRef} type="file" accept="application/json,.json" className="srOnly" tabIndex={-1} onChange={handleFile} aria-hidden="true" />
         <ExportMenu onExport={props.onExport} />
-        <button type="button" className={styles.button} onClick={props.onLoadExample} disabled={props.locked}>
+        <button type="button" className={styles.button} onClick={props.onLoadExample} disabled={props.locked} title="Carica il diagramma d’esempio">
           Esempio
         </button>
       </div>
