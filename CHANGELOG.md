@@ -4,6 +4,16 @@ Tutte le modifiche rilevanti di questo progetto sono documentate in questo file.
 
 Il formato segue [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/) e il progetto adotta il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [1.2.0](https://github.com/trash-maker/ark-lab-app/compare/v1.1.0...v1.2.0) (2026-12-15)
+
+### Funzionalità
+
+* **web:** presenta le chiamate REST nella landing ([db5b910](https://github.com/trash-maker/ark-lab-app/commit/db5b910a4b9bba5ad47d1e31a2d33851d79547f1))
+
+### Documentazione
+
+* **repo:** aggiorna introduzione e GIF del README ([4b09e5b](https://github.com/trash-maker/ark-lab-app/commit/4b09e5bad147ee5d5fb30e2746a8a104461883af))
+
 ## [1.1.0](https://github.com/trash-maker/ark-lab-app/compare/v1.0.0...v1.1.0) (2026-12-15)
 
 ### Funzionalità
