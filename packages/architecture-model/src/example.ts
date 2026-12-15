@@ -8,6 +8,11 @@ const forward = (service: string) =>
     '}',
   ].join('\n');
 
+/** Diagramma vuoto, da cui partire senza l'esempio. */
+export function createEmptyDiagram(name = 'Nuovo diagramma'): Diagram {
+  return { version: DIAGRAM_VERSION, name, nodes: [], edges: [] };
+}
+
 /**
  * Diagramma d'esempio: ordini da trigger → order-service (+ database) → topic → due servizi;
  * billing-service chiede l'autorizzazione del pagamento a payment-gateway con una chiamata REST.
