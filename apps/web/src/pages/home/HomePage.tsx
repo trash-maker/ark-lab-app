@@ -15,6 +15,8 @@ import simLightPoster from './assets/demo-sim-light.webp';
 import codeDark from './assets/shot-code-dark.webp';
 import codeLight from './assets/shot-code-light.webp';
 import runDark from './assets/shot-run-dark.webp';
+import restDark from './assets/shot-rest-dark.webp';
+import restLight from './assets/shot-rest-light.webp';
 import runLight from './assets/shot-run-light.webp';
 import { BrowserFrame } from './components/browser-frame';
 import { CtaBanner } from './components/cta-banner';
@@ -37,7 +39,13 @@ const FEATURES: Feature[] = [
     id: 'microservices',
     icon: 'μS',
     title: 'Microservizi in JavaScript',
-    description: 'Una funzione per ogni input ed endpoint REST: reagisci ai messaggi, emettine di nuovi e chiama gli altri servizi con http.get/post.',
+    description: 'Una funzione per ogni input ed endpoint REST: reagisci ai messaggi, emettine di nuovi, leggi e scrivi i database.',
+  },
+  {
+    id: 'rest',
+    icon: '◆',
+    title: 'Chiamate REST',
+    description: 'Esponi endpoint con metodo e percorso e chiamali da altri servizi con await http.get/post: risposta sincrona, nello stesso passo.',
   },
   {
     id: 'topics',
@@ -69,25 +77,32 @@ const FEATURES: Feature[] = [
     title: 'Tutto nel browser',
     description: 'Il diagramma si salva da solo in locale; esportalo in JSON per reimportarlo o in draw.io per la documentazione.',
   },
+  {
+    id: 'draw',
+    icon: '✎',
+    title: 'Canvas pulito',
+    description: 'I pallini senza collegamenti compaiono solo quando servono: passando sopra un componente o mentre tracci un collegamento.',
+  },
 ];
 
 const STEPS: Step[] = [
   { title: 'Componi', description: 'Trascina microservizi, topic, database e trigger dalla libreria al canvas.' },
-  { title: 'Collega', description: 'Unisci uscite e ingressi: il designer accetta solo i collegamenti sensati.' },
-  { title: 'Programma', description: 'Scrivi in JavaScript la funzione di ogni input dei microservizi.' },
+  { title: 'Collega', description: 'Unisci uscite e ingressi, o «chiamate REST» e endpoint: il designer accetta solo i collegamenti sensati.' },
+  { title: 'Programma', description: 'Scrivi in JavaScript la funzione di ogni input ed endpoint dei microservizi.' },
   { title: 'Simula', description: 'Premi Avvia e segui eventi, messaggi e dati nella console.' },
 ];
 
 /** Media della landing, registrati dal designer in tema chiaro e scuro. */
 const MEDIA = {
-  light: { sim: [simLightMp4, simLightPoster], build: [buildLightMp4, buildLightPoster], code: codeLight, run: runLight },
-  dark: { sim: [simDarkMp4, simDarkPoster], build: [buildDarkMp4, buildDarkPoster], code: codeDark, run: runDark },
+  light: { sim: [simLightMp4, simLightPoster], build: [buildLightMp4, buildLightPoster], code: codeLight, run: runLight, rest: restLight },
+  dark: { sim: [simDarkMp4, simDarkPoster], build: [buildDarkMp4, buildDarkPoster], code: codeDark, run: runDark, rest: restDark },
 } as const;
 
 /** Dimensioni intrinseche dei media, per riservare lo spazio prima del caricamento. */
 const VIDEO_SIZE = { width: 1600, height: 900 };
 const CODE_SIZE = { width: 890, height: 604 };
 const RUN_SIZE = { width: 1844, height: 1242 };
+const REST_SIZE = { width: 3200, height: 1800 };
 const APP_URL = 'trash-maker.github.io/ark-lab-app/designer';
 const REPO_URL = 'https://github.com/trash-maker/ark-lab-app';
 
@@ -121,7 +136,7 @@ export function HomePage() {
       id: 'code',
       title: 'Una funzione per ogni input',
       description:
-        'Ogni ingresso ha la sua funzione JavaScript, con emit, db e log a disposizione, più una scheda di codice comune. Un ingresso senza funzione ignora i messaggi: lo riconosci dal pallino tratteggiato.',
+        'Ogni ingresso ed endpoint ha la sua funzione JavaScript, con emit, db, http e log a disposizione, più una scheda di codice comune. Un ingresso senza funzione ignora i messaggi: lo riconosci dal pallino tratteggiato.',
       media: (
         <BrowserFrame>
           <img src={media.code} alt="L'editor JavaScript della funzione per l'input «ordini» di un microservizio." loading="lazy" {...CODE_SIZE} />
@@ -136,6 +151,22 @@ export function HomePage() {
       media: (
         <BrowserFrame url={APP_URL}>
           <img src={media.run} alt="Il diagramma durante la simulazione, con il numero di messaggi su ogni collegamento." loading="lazy" {...RUN_SIZE} />
+        </BrowserFrame>
+      ),
+    },
+    {
+      id: 'rest',
+      title: 'Servizi che si chiamano via REST',
+      description:
+        'Gli endpoint sono rombi a sinistra del microservizio; collega «chiamate REST» di un altro servizio a quelli che deve usare. Il collegamento mostra metodo e numero di chiamate, i dettagli la riga di codice da copiare e lo storico delle risposte.',
+      media: (
+        <BrowserFrame url={APP_URL}>
+          <img
+            src={media.rest}
+            alt="billing-service chiama POST /pagamenti di payment-gateway: il collegamento selezionato mostra la riga di codice e le ultime chiamate."
+            loading="lazy"
+            {...REST_SIZE}
+          />
         </BrowserFrame>
       ),
     },
