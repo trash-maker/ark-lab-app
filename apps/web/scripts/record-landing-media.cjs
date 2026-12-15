@@ -159,6 +159,27 @@ async function record(browser, scene, scheme, outDir) {
     for (let i = 0; i < 6; i++) { await click(step, i ? 150 : 900); await p.waitForTimeout(450); }
     await click(p.getByRole('tab', { name: 'Database' }), 800);
     await p.waitForTimeout(3000);
+  } else if (scene === 'shot-rest') {
+    // Esempio: billing-service chiede l'autorizzazione a payment-gateway; si seleziona il collegamento REST.
+    const step = p.getByRole('button', { name: 'Step' });
+    for (let i = 0; i < 8 && !(await p.locator('.react-flow__edge-text', { hasText: 'POST · 1' }).count()); i++) {
+      await step.click(); await p.waitForTimeout(200);
+    }
+    await p.locator('.react-flow__edge[aria-label="Chiamate REST da billing-service a payment-gateway"]').click({ force: true });
+    await p.getByRole('tab', { name: 'Eventi' }).click();
+    // Avvicina la vista ai due servizi coinvolti, con la rotella sul punto tra i due.
+    const billing = await node('billing-service').boundingBox(), gateway = await node('payment-gateway').boundingBox();
+    await p.mouse.move((billing.x + gateway.x + gateway.width) / 2, (billing.y + gateway.y + gateway.height) / 2);
+    for (let i = 0; i < 5; i++) { await p.mouse.wheel(0, -120); await p.waitForTimeout(80); }
+    await p.waitForTimeout(300);
+    const cv = await p.locator('.react-flow').boundingBox(), g2 = await node('payment-gateway').boundingBox();
+    // Sposta la vista perché i due servizi stiano al centro del canvas, lontano dalla minimappa.
+    const dx = cv.x + cv.width * 0.62 - (g2.x + g2.width), dy = cv.y + cv.height * 0.52 - (g2.y + g2.height / 2);
+    await p.mouse.move(cv.x + 30, cv.y + 30); await p.mouse.down();
+    await p.mouse.move(cv.x + 30 + dx, cv.y + 30 + dy, { steps: 12 }); await p.mouse.up();
+    await p.evaluate(() => document.getElementById('__cursor')?.remove());
+    await p.mouse.move(VIEW.width / 2, 20); await p.waitForTimeout(400);
+    await p.screenshot({ path: path.join(outDir, `rest-${scheme}.png`) });
   } else if (scene === 'shot-code' || scene === 'shot-run') {
     if (scene === 'shot-run') {
       await p.getByRole('button', { name: 'Step' }).click();
@@ -207,7 +228,7 @@ function encode(tmp, name) {
         await record(browser, scene, scheme, tmp);
         encode(tmp, `${scene}-${scheme}`);
       }
-      for (const [scene, name] of [['shot-code', 'code'], ['shot-run', 'run']]) {
+      for (const [scene, name] of [['shot-code', 'code'], ['shot-run', 'run'], ['shot-rest', 'rest']]) {
         await record(browser, scene, scheme, tmp);
         ffmpeg('-i', path.join(tmp, `${name}-${scheme}.png`), '-c:v', 'libwebp', '-quality', '82', path.join(ASSETS, `shot-${name}-${scheme}.webp`));
       }
