@@ -4,6 +4,17 @@ Tutte le modifiche rilevanti di questo progetto sono documentate in questo file.
 
 Il formato segue [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/) e il progetto adotta il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [1.3.0](https://github.com/trash-maker/ark-lab-app/compare/v1.2.0...v1.3.0) (2026-12-15)
+
+### Funzionalità
+
+* **model:** aggiungi createEmptyDiagram ([1b95b94](https://github.com/trash-maker/ark-lab-app/commit/1b95b944f224d58493b81446617faa629e71bcb7))
+* **web:** inizia un diagramma vuoto con «Nuovo» ([cbff6aa](https://github.com/trash-maker/ark-lab-app/commit/cbff6aa7cb6264d4196a8ff113f553004c2cc5b0))
+
+### Documentazione
+
+* **repo:** documenta il pulsante «Nuovo» ([1939e29](https://github.com/trash-maker/ark-lab-app/commit/1939e29be7690b3263e2478c233878a5e7ccef16))
+
 ## [1.2.0](https://github.com/trash-maker/ark-lab-app/compare/v1.1.0...v1.2.0) (2026-12-15)
 
 ### Funzionalità
