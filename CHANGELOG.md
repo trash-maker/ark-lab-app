@@ -4,6 +4,26 @@ Tutte le modifiche rilevanti di questo progetto sono documentate in questo file.
 
 Il formato segue [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/) e il progetto adotta il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [1.1.0](https://github.com/trash-maker/ark-lab-app/compare/v1.0.0...v1.1.0) (2026-12-15)
+
+### Funzionalità
+
+* **model:** collega le chiamate REST ai singoli endpoint ([a6eb077](https://github.com/trash-maker/ark-lab-app/commit/a6eb07703f0ed525a3e7fbf45950a032ba219778))
+* **model:** endpoint REST e collegamenti REST tra microservizi ([2b65d39](https://github.com/trash-maker/ark-lab-app/commit/2b65d398f7db23eae9b9918794a856d2dc4e090f))
+* **sim-engine:** consenti le chiamate solo agli endpoint collegati ([1016110](https://github.com/trash-maker/ark-lab-app/commit/1016110b5537e3d4e43018d49d881efde4c99312))
+* **sim-engine:** simula le chiamate REST tra microservizi ([5be70e6](https://github.com/trash-maker/ark-lab-app/commit/5be70e6e44b3845293aefe1bf7e23aec1fb2e95f))
+* **web:** endpoint a rombo e pallini nascosti finché non servono ([3b76855](https://github.com/trash-maker/ark-lab-app/commit/3b76855005544d8e47781ccf82494f0bf67910e2))
+* **web:** endpoint e chiamate REST nel designer ([c86b3e8](https://github.com/trash-maker/ark-lab-app/commit/c86b3e87ff6867bf942faf13a303c2af45bc6468))
+
+### Correzioni
+
+* **model:** sposta payment-gateway a destra di billing-service ([f08b23a](https://github.com/trash-maker/ark-lab-app/commit/f08b23abafd12bd96128b1d0df56cb2f12b89a21))
+
+### Documentazione
+
+* **repo:** aggiorna le chiamate REST al collegamento per endpoint ([d482e5e](https://github.com/trash-maker/ark-lab-app/commit/d482e5ee39b157ef260e9421da6c42bc675ac35f))
+* **repo:** documenta le chiamate REST tra microservizi ([c68c5a5](https://github.com/trash-maker/ark-lab-app/commit/c68c5a5aed727a8232d3ce4d0935b46a4fba81da))
+
 ## [1.0.0](https://github.com/trash-maker/ark-lab-app/compare/v0.2.0...v1.0.0) (2026-12-14)
 
 ### Note
