@@ -30,6 +30,8 @@ Webapp in React + TypeScript, in un monorepo gestito con [Turborepo](https://tur
   compaiono passando sopra al componente, selezionandolo o mentre si traccia un collegamento.
   Libreria, pannello dei dettagli e console di stato si ridimensionano trascinando il bordo
   (o con le frecce sul separatore; doppio clic o Invio per la misura predefinita) e le misure restano salvate.
+  Alla prima apertura il designer mostra un diagramma d'esempio; **Nuovo** riparte da un diagramma vuoto
+  (con conferma, se quello attuale contiene qualcosa) ed **Esempio** ricarica l'esempio.
   Il diagramma si salva nel browser (localStorage) e si importa o esporta in JSON.
   Si esporta anche in formato [draw.io](https://www.drawio.com/) (`.drawio`), da aprire e ritoccare in diagrams.net:
   ogni componente mantiene colori e porte, i collegamenti partono e arrivano sulla porta giusta,
