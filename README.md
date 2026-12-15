@@ -3,8 +3,8 @@
 **Progetta e simula architetture a eventi, direttamente nel browser.**
 
 Ark Lab è un laboratorio visuale per capire come i messaggi attraversano un sistema distribuito.
-Disegni microservizi, topic Kafka, database e trigger, scrivi in JavaScript cosa fa ogni servizio quando riceve un messaggio,
-poi avvii la simulazione e segui eventi, code e dati passo dopo passo. Non c'è nulla da installare: tutto gira nel browser.
+Disegni microservizi, topic Kafka, database e trigger, scrivi in JavaScript cosa fa ogni servizio quando riceve un messaggio
+o una chiamata REST, poi avvii la simulazione e segui eventi, chiamate, code e dati passo dopo passo. Non c'è nulla da installare: tutto gira nel browser.
 
 👉 **Provalo subito:** <https://trash-maker.github.io/ark-lab-app/>
 
@@ -21,11 +21,13 @@ Se il progetto ti piace, lascia una ⭐ al repository.
 
 Webapp in React + TypeScript, in un monorepo gestito con [Turborepo](https://turbo.build/repo).
 
-- **Landing** (`/`): presenta il progetto con video e screenshot del designer in uso (in tema chiaro e scuro).
+- **Landing** (`/`): presenta il progetto con video e screenshot del designer in uso (in tema chiaro e scuro), chiamate REST comprese.
 - **Designer** (`/designer`): diagramma con microservizi, topic, database e trigger presi da una libreria.
   Ogni ingresso di un microservizio ha la sua funzione JavaScript; un ingresso senza funzione ignora i messaggi.
   La simulazione esegue il codice in un Web Worker con un timeout di 1 s.
   I microservizi possono anche esporre endpoint REST e chiamarsi a vicenda (vedi [Chiamate REST](#chiamate-rest-tra-microservizi)).
+  Sul nodo ciò che entra sta a sinistra, ciò che esce a destra, il database in basso; i pallini senza collegamenti
+  compaiono passando sopra al componente, selezionandolo o mentre si traccia un collegamento.
   Libreria, pannello dei dettagli e console di stato si ridimensionano trascinando il bordo
   (o con le frecce sul separatore; doppio clic o Invio per la misura predefinita) e le misure restano salvate.
   Il diagramma si salva nel browser (localStorage) e si importa o esporta in JSON.
