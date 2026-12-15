@@ -32,6 +32,8 @@ export const LIBRARY_DRAG_TYPE = 'application/x-ark-node-type';
 export interface CanvasApi {
   /** Centro dell'area visibile, in coordinate del diagramma. */
   viewportCenter: () => XY;
+  /** Inquadra tutto il diagramma, appena i componenti sono stati disegnati (es. dopo averlo sostituito). */
+  fitView: () => void;
 }
 
 export interface DesignerCanvasProps {
@@ -76,6 +78,15 @@ function Canvas(props: DesignerCanvasProps) {
         const rect = wrapperRef.current?.getBoundingClientRect();
         if (!rect) return { x: 0, y: 0 };
         return flow.screenToFlowPosition({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+      },
+      fitView: () => {
+        // Due frame: il primo fa disegnare i nuovi componenti, il secondo li trova misurati.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (flow.getNodes().length > 0) void flow.fitView({ padding: '6%' });
+            else void flow.setViewport({ x: 0, y: 0, zoom: 1 });
+          }),
+        );
       },
     });
   }, [flow, onReady]);
