@@ -18,6 +18,8 @@ import runDark from './assets/shot-run-dark.webp';
 import restDark from './assets/shot-rest-dark.webp';
 import restLight from './assets/shot-rest-light.webp';
 import runLight from './assets/shot-run-light.webp';
+import triggerDark from './assets/shot-trigger-dark.webp';
+import triggerLight from './assets/shot-trigger-light.webp';
 import { BrowserFrame } from './components/browser-frame';
 import { CtaBanner } from './components/cta-banner';
 import { DemoVideo } from './components/demo-video';
@@ -45,7 +47,8 @@ const FEATURES: Feature[] = [
     id: 'rest',
     icon: '◆',
     title: 'Chiamate REST',
-    description: 'Esponi endpoint con metodo e percorso e chiamali da altri servizi con await http.get/post: risposta sincrona, nello stesso passo.',
+    description:
+      'Esponi endpoint con metodo e percorso e chiamali da altri servizi con await http.get/post, o direttamente da un trigger per provarli.',
   },
   {
     id: 'topics',
@@ -63,7 +66,7 @@ const FEATURES: Feature[] = [
     id: 'triggers',
     icon: '↻',
     title: 'Trigger',
-    description: 'Avvia i flussi con un clic o a intervalli regolari, con messaggi JSON configurabili.',
+    description: 'Avvia i flussi con un clic o a intervalli regolari: messaggi JSON verso input e topic, o richieste agli endpoint REST.',
   },
   {
     id: 'simulation',
@@ -87,15 +90,15 @@ const FEATURES: Feature[] = [
 
 const STEPS: Step[] = [
   { title: 'Componi', description: 'Trascina microservizi, topic, database e trigger dalla libreria al canvas.' },
-  { title: 'Collega', description: 'Unisci uscite e ingressi, o «chiamate REST» e endpoint: il designer accetta solo i collegamenti sensati.' },
+  { title: 'Collega', description: 'Unisci uscite e ingressi, o «chiamate REST» e trigger agli endpoint: il designer accetta solo i collegamenti sensati.' },
   { title: 'Programma', description: 'Scrivi in JavaScript la funzione di ogni input ed endpoint dei microservizi.' },
   { title: 'Simula', description: 'Premi Avvia e segui eventi, messaggi e dati nella console.' },
 ];
 
 /** Media della landing, registrati dal designer in tema chiaro e scuro. */
 const MEDIA = {
-  light: { sim: [simLightMp4, simLightPoster], build: [buildLightMp4, buildLightPoster], code: codeLight, run: runLight, rest: restLight },
-  dark: { sim: [simDarkMp4, simDarkPoster], build: [buildDarkMp4, buildDarkPoster], code: codeDark, run: runDark, rest: restDark },
+  light: { sim: [simLightMp4, simLightPoster], build: [buildLightMp4, buildLightPoster], code: codeLight, run: runLight, rest: restLight, trigger: triggerLight },
+  dark: { sim: [simDarkMp4, simDarkPoster], build: [buildDarkMp4, buildDarkPoster], code: codeDark, run: runDark, rest: restDark, trigger: triggerDark },
 } as const;
 
 /** Dimensioni intrinseche dei media, per riservare lo spazio prima del caricamento. */
@@ -103,6 +106,7 @@ const VIDEO_SIZE = { width: 1600, height: 900 };
 const CODE_SIZE = { width: 890, height: 604 };
 const RUN_SIZE = { width: 1844, height: 1242 };
 const REST_SIZE = { width: 3200, height: 1800 };
+const TRIGGER_SIZE = { width: 3200, height: 1800 };
 const APP_URL = 'trash-maker.github.io/ark-lab-app/designer';
 const REPO_URL = 'https://github.com/trash-maker/ark-lab-app';
 
@@ -166,6 +170,22 @@ export function HomePage() {
             alt="billing-service chiama POST /pagamenti di payment-gateway: il collegamento selezionato mostra la riga di codice e le ultime chiamate."
             loading="lazy"
             {...REST_SIZE}
+          />
+        </BrowserFrame>
+      ),
+    },
+    {
+      id: 'trigger-rest',
+      title: 'Prova un endpoint con un trigger',
+      description:
+        'Collega un trigger manuale o a intervallo a un endpoint: a ogni invio il messaggio diventa la richiesta, con i parametri del percorso presi dai campi omonimi. Le proprietà del trigger mostrano in anteprima la prossima richiesta, la console richiesta e risposta.',
+      media: (
+        <BrowserFrame url={APP_URL}>
+          <img
+            src={media.trigger}
+            alt="Il trigger pagamento collegato a POST /pagamenti di payment-gateway: le proprietà mostrano l’anteprima della richiesta, la console la risposta 201 Created."
+            loading="lazy"
+            {...TRIGGER_SIZE}
           />
         </BrowserFrame>
       ),

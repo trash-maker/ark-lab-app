@@ -180,6 +180,33 @@ async function record(browser, scene, scheme, outDir) {
     await p.evaluate(() => document.getElementById('__cursor')?.remove());
     await p.mouse.move(VIEW.width / 2, 20); await p.waitForTimeout(400);
     await p.screenshot({ path: path.join(outDir, `rest-${scheme}.png`) });
+  } else if (scene === 'shot-trigger') {
+    // Esempio: il trigger manuale «pagamento» collegato anche a POST /pagamenti di payment-gateway.
+    const handle = (name, id) => node(name).locator(`[data-handleid="${id}"]`);
+    const from = await center(handle('pagamento', 'out')), to = await center(handle('payment-gateway', 'r1'));
+    await p.mouse.move(from.x, from.y); await p.mouse.down();
+    await p.mouse.move((from.x + to.x) / 2, (from.y + to.y) / 2, { steps: 8 });
+    await p.mouse.move(to.x, to.y, { steps: 8 }); await p.mouse.up();
+    await p.waitForTimeout(300);
+    await node('pagamento').click();
+    await p.locator('#trigger-payload').fill('{ "ordine": "P-$n", "importo": 80 }');
+    await p.getByRole('button', { name: 'Invia ora' }).click();
+    const step = p.getByRole('button', { name: 'Step' });
+    for (let i = 0; i < 6 && !(await p.getByText('201 Created').count()); i++) { await step.click(); await p.waitForTimeout(200); }
+    await p.getByRole('tab', { name: 'Eventi' }).click();
+    // Vista centrata tra il trigger e payment-gateway, lontano dalla minimappa.
+    const trigger = await node('pagamento').boundingBox(), gateway = await node('payment-gateway').boundingBox();
+    await p.mouse.move((trigger.x + gateway.x + gateway.width) / 2, (trigger.y + gateway.y) / 2);
+    await p.mouse.wheel(0, -100);
+    await p.waitForTimeout(300);
+    const cv = await p.locator('.react-flow').boundingBox(), t2 = await node('pagamento').boundingBox(), g2 = await node('payment-gateway').boundingBox();
+    const dx = cv.x + cv.width / 2 - (t2.x + g2.x + g2.width) / 2, dy = cv.y + cv.height * 0.4 - (t2.y + g2.y + g2.height) / 2;
+    await p.mouse.move(cv.x + 30, cv.y + 30); await p.mouse.down();
+    await p.mouse.move(cv.x + 30 + dx, cv.y + 30 + dy, { steps: 12 }); await p.mouse.up();
+    await node('pagamento').click();
+    await p.evaluate(() => document.getElementById('__cursor')?.remove());
+    await p.mouse.move(VIEW.width / 2, 20); await p.waitForTimeout(400);
+    await p.screenshot({ path: path.join(outDir, `trigger-${scheme}.png`) });
   } else if (scene === 'shot-code' || scene === 'shot-run') {
     if (scene === 'shot-run') {
       await p.getByRole('button', { name: 'Step' }).click();
@@ -228,7 +255,7 @@ function encode(tmp, name) {
         await record(browser, scene, scheme, tmp);
         encode(tmp, `${scene}-${scheme}`);
       }
-      for (const [scene, name] of [['shot-code', 'code'], ['shot-run', 'run'], ['shot-rest', 'rest']]) {
+      for (const [scene, name] of [['shot-code', 'code'], ['shot-run', 'run'], ['shot-rest', 'rest'], ['shot-trigger', 'trigger']]) {
         await record(browser, scene, scheme, tmp);
         ffmpeg('-i', path.join(tmp, `${name}-${scheme}.png`), '-c:v', 'libwebp', '-quality', '82', path.join(ASSETS, `shot-${name}-${scheme}.webp`));
       }
