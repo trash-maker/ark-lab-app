@@ -4,6 +4,18 @@ Tutte le modifiche rilevanti di questo progetto sono documentate in questo file.
 
 Il formato segue [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/) e il progetto adotta il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [1.4.0](https://github.com/trash-maker/ark-lab-app/compare/v1.3.0...v1.4.0) (2026-12-17)
+
+### Funzionalità
+
+* **model:** allow rest edges from triggers to endpoints ([50bc7e3](https://github.com/trash-maker/ark-lab-app/commit/50bc7e340cf6acf52ab025871ad9134f6e4e4137))
+* **sim-engine:** send rest requests from triggers ([d882de8](https://github.com/trash-maker/ark-lab-app/commit/d882de8cf110e2a6bbf8af50320e9516f5b418ca))
+* **web:** preview trigger rest requests in the designer ([4df01a2](https://github.com/trash-maker/ark-lab-app/commit/4df01a220f991675dfa1f352a74b3b67103994bd))
+
+### Documentazione
+
+* **repo:** document rest calls from triggers ([b410567](https://github.com/trash-maker/ark-lab-app/commit/b410567125c96c49c4791e8d0a71ecd641b0de14))
+
 ## [1.3.0](https://github.com/trash-maker/ark-lab-app/compare/v1.2.0...v1.3.0) (2026-12-15)
 
 ### Funzionalità
