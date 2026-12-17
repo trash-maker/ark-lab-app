@@ -1,3 +1,4 @@
+import { BODY_METHODS } from './rest-request';
 import type { ArchitectureNode, Diagram, Endpoint, MicroserviceNode, NodeType, Position } from './types';
 
 export const NODE_TYPE_LABELS: Record<NodeType, string> = {
@@ -62,8 +63,6 @@ export function restTargets(diagram: Diagram, nodeId: string): RestTarget[] {
   }
   return targets;
 }
-
-const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 
 /**
  * Codice che chiama un endpoint, es.
