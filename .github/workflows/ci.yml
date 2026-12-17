@@ -3,6 +3,11 @@ name: CI
 on:
   push:
   pull_request:
+  # macOS gira solo qui: una volta a settimana (lunedì 04:17 UTC, sul branch di default) o a mano
+  # da Actions → CI → Run workflow.
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
 
 # Un nuovo push sullo stesso branch (o PR) annulla il run precedente ancora in corso; su main ogni
 # commit conserva il suo run.
@@ -32,9 +37,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows e macOS (le macchine macOS gratuite sono poche e a volte restano a lungo in coda)
-        # girano solo su main e sulle pull request; sugli altri branch basta Ubuntu.
-        os: ${{ fromJSON((github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '["ubuntu-latest", "windows-latest", "macos-latest"]' || '["ubuntu-latest"]') }}
+        # - run settimanale o manuale: solo macOS (le macchine macOS gratuite sono poche e restano a lungo in coda);
+        # - main e pull request: Ubuntu e Windows;
+        # - altri branch: solo Ubuntu.
+        os: >-
+          ${{ fromJSON(
+            (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '["macos-latest"]' ||
+            (github.event_name == 'pull_request' || github.ref == 'refs/heads/main') && '["ubuntu-latest", "windows-latest"]' ||
+            '["ubuntu-latest"]'
+          ) }}
     runs-on: ${{ matrix.os }}
     # Conta solo il tempo di esecuzione, non l'attesa in coda.
     timeout-minutes: 15
