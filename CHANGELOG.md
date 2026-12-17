@@ -4,6 +4,13 @@ Tutte le modifiche rilevanti di questo progetto sono documentate in questo file.
 
 Il formato segue [Conventional Commits](https://www.conventionalcommits.org/it/v1.0.0/) e il progetto adotta il [Semantic Versioning](https://semver.org/lang/it/).
 
+## [1.4.1](https://github.com/trash-maker/ark-lab-app/compare/v1.4.0...v1.4.1) (2026-12-17)
+
+### Documentazione
+
+* **repo:** mention trigger rest calls and landing screenshots in readme ([f5ee46e](https://github.com/trash-maker/ark-lab-app/commit/f5ee46ef43a96439c76b4f2f20b618064e29cf69))
+* **web:** show rest calls from triggers on the landing page ([814d4fe](https://github.com/trash-maker/ark-lab-app/commit/814d4fe574745e710a7776f750baf33f277d03d5))
+
 ## [1.4.0](https://github.com/trash-maker/ark-lab-app/compare/v1.3.0...v1.4.0) (2026-12-17)
 
 ### Funzionalità
