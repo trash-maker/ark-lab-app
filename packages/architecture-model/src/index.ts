@@ -6,3 +6,4 @@ export * from './serialization';
 export * from './example';
 export * from './operations';
 export * from './drawio';
+export * from './rest-request';

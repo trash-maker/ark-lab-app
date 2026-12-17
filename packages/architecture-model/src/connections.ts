@@ -14,7 +14,8 @@ export type ConnectionResult =
  * - uscita di microservizio → topic o ingresso di microservizio;
  * - topic → solo ingresso di microservizio;
  * - database ↔ solo attacco database di un microservizio;
- * - chiamate REST di un microservizio → endpoint REST di un altro microservizio.
+ * - chiamate REST di un microservizio → endpoint REST di un altro microservizio;
+ * - trigger → endpoint REST: ogni invio del trigger diventa una richiesta all'endpoint.
  */
 export function validateConnection(diagram: Diagram, a: PortRef, b: PortRef): ConnectionResult {
   const nodeA = diagram.nodes.find((n) => n.id === a.nodeId);
@@ -27,8 +28,12 @@ export function validateConnection(diagram: Diagram, a: PortRef, b: PortRef): Co
 
   let edge: Omit<ArchitectureEdge, 'id'>;
 
+  const isTrigger = (n: typeof nodeA) => n.type === 'manualTrigger' || n.type === 'intervalTrigger';
   const rest = (d: string) => d === 'endpoint' || d === 'http';
-  if (rest(portA.direction) || rest(portB.direction)) {
+  if ((portA.direction === 'endpoint' && isTrigger(nodeB)) || (portB.direction === 'endpoint' && isTrigger(nodeA))) {
+    const [trigger, endpoint] = portA.direction === 'endpoint' ? [b, a] : [a, b];
+    edge = { kind: 'rest', source: trigger, target: endpoint };
+  } else if (rest(portA.direction) || rest(portB.direction)) {
     if (!rest(portA.direction) || !rest(portB.direction) || portA.direction === portB.direction) {
       return { ok: false, reason: 'Una chiamata REST collega «chiamate REST» di un microservizio a un endpoint di un altro.' };
     }

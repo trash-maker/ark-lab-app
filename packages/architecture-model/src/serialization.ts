@@ -61,10 +61,14 @@ export function parseDiagram(text: string): Diagram {
     }
     if (e.kind === 'rest') {
       const { source, target } = e;
-      const callee = (data.nodes as Record<string, unknown>[]).find((n) => n.id === target.nodeId);
+      const nodes = data.nodes as Record<string, unknown>[];
+      const callee = nodes.find((n) => n.id === target.nodeId);
+      const caller = nodes.find((n) => n.id === source.nodeId);
       const endpoints = Array.isArray(callee?.endpoints) ? (callee.endpoints as Record<string, unknown>[]) : [];
-      if (source.portId !== 'http' || !endpoints.some((ep) => ep.id === target.portId)) {
-        throw new Error('Una chiamata REST deve partire da «chiamate REST» e arrivare a un endpoint esistente.');
+      const fromTrigger = (caller?.type === 'manualTrigger' || caller?.type === 'intervalTrigger') && source.portId === 'out';
+      const fromService = caller?.type === 'microservice' && source.portId === 'http';
+      if (!(fromTrigger || fromService) || !endpoints.some((ep) => ep.id === target.portId)) {
+        throw new Error('Una chiamata REST deve partire da «chiamate REST» o da un trigger e arrivare a un endpoint esistente.');
       }
     }
   }
