@@ -21,8 +21,8 @@ Se il progetto ti piace, lascia una ⭐ al repository.
 
 Webapp in React + TypeScript, in un monorepo gestito con [Turborepo](https://turbo.build/repo).
 
-- **Landing** (`/`): presenta il progetto con video e screenshot del designer in uso (in tema chiaro e scuro), chiamate REST comprese.
-- **Designer** (`/designer`): diagramma con microservizi, topic, database e trigger presi da una libreria.
+- **Landing** (`/`): presenta il progetto con video e screenshot del designer in uso (in tema chiaro e scuro), chiamate REST tra servizi e da trigger comprese.
+- **Designer** (`/designer`): diagramma con microservizi, topic, database e trigger (manuali o a intervallo) presi da una libreria.
   Ogni ingresso di un microservizio ha la sua funzione JavaScript; un ingresso senza funzione ignora i messaggi.
   La simulazione esegue il codice in un Web Worker con un timeout di 1 s.
   I microservizi possono anche esporre endpoint REST, chiamarsi a vicenda o essere chiamati dai trigger (vedi [Chiamate REST](#chiamate-rest-tra-microservizi)).
@@ -197,7 +197,8 @@ npm run preview                                  # in un altro terminale: build 
 node apps/web/scripts/record-landing-media.cjs   # registra da http://localhost:4173/
 ```
 
-I file finiscono in `apps/web/src/pages/home/assets/`. Rigenerali quando l'interfaccia del designer cambia in modo visibile.
+I file finiscono in `apps/web/src/pages/home/assets/`: i video `demo-sim-*` e `demo-build-*` e gli screenshot
+`shot-code-*`, `shot-run-*`, `shot-rest-*` (chiamata tra servizi) e `shot-trigger-*` (trigger collegato a un endpoint). Rigenerali quando l'interfaccia del designer cambia in modo visibile.
 
 La GIF del README (`docs/`) si ricava dal video della costruzione di un flusso, accelerato di 1,4 volte:
 
