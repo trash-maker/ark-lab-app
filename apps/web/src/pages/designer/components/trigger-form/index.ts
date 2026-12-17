@@ -1,2 +1,2 @@
 export { TriggerForm } from './TriggerForm';
-export type { TriggerFormProps } from './TriggerForm';
+export type { TriggerFormProps, TriggerRequestPreview } from './TriggerForm';

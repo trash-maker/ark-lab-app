@@ -1,6 +1,16 @@
 import { FormField } from '@/components/form-field';
 import styles from './TriggerForm.module.css';
 
+/** Endpoint REST collegato al trigger, con l'anteprima della richiesta del prossimo invio. */
+export interface TriggerRequestPreview {
+  id: string;
+  /** Es. «payment-gateway · POST /pagamenti». */
+  label: string;
+  /** Es. «POST /pagamenti  {"ordine":"P-1"}»; assente se il messaggio non basta. */
+  request?: string;
+  error?: string;
+}
+
 export interface TriggerFormProps {
   variant: 'manual' | 'interval';
   name: string;
@@ -8,6 +18,7 @@ export interface TriggerFormProps {
   payloadError?: string;
   intervalMs: number;
   fired: number;
+  requests: TriggerRequestPreview[];
   locked: boolean;
   onNameChange: (name: string) => void;
   onPayloadChange: (payload: string) => void;
@@ -53,6 +64,27 @@ export function TriggerForm(props: TriggerFormProps) {
           onChange={(e) => props.onPayloadChange(e.target.value)}
         />
       </FormField>
+      {props.requests.length > 0 && (
+        <FormField label="Endpoint REST collegati">
+          <ul className={styles.requests}>
+            {props.requests.map((r) => (
+              <li key={r.id}>
+                <strong>{r.label}</strong>
+                {r.request && <pre className={styles.pre}>{r.request}</pre>}
+                {r.error && (
+                  <p className={styles.error} role="alert">
+                    {r.error}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className={styles.hint}>
+            Anteprima del prossimo invio: i parametri <code>:nome</code> del percorso vengono dai campi omonimi del messaggio; POST, PUT e
+            PATCH mandano il messaggio come corpo, GET e DELETE mettono gli altri campi in query.
+          </p>
+        </FormField>
+      )}
       <p className={styles.text}>Invii effettuati: {props.fired}</p>
       {manual && (
         <button type="button" className={styles.primary} onClick={props.onFire}>
