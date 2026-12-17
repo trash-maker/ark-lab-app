@@ -6,6 +6,8 @@ export interface QueuedMessage {
   targetPortId: string;
   edgeId: string;
   message: Json;
+  /** Solo per i trigger collegati a un endpoint: la richiesta REST costruita dal messaggio. */
+  request?: { method: HttpMethod; path: string; body: Json };
 }
 
 export type SimEventKind = 'trigger' | 'message' | 'rest' | 'ignored' | 'database' | 'log' | 'error' | 'info';
@@ -65,8 +67,27 @@ export interface ServiceContext {
 }
 
 /** Consegna di un messaggio all'input di un microservizio, con tutto ciò che le sue chiamate REST possono raggiungere. */
+/** Messaggio consegnato all'input di un microservizio. */
+export interface MessageEntry {
+  kind?: 'message';
+  serviceId: string;
+  inputId: string;
+  inputName: string;
+  message: Json;
+}
+
+/** Richiesta REST di un trigger (`callerId`) a un endpoint di un microservizio. */
+export interface RequestEntry {
+  kind: 'request';
+  serviceId: string;
+  callerId: string;
+  method: HttpMethod;
+  path: string;
+  body: Json;
+}
+
 export interface ExecutionRequest {
-  entry: { serviceId: string; inputId: string; inputName: string; message: Json };
+  entry: MessageEntry | RequestEntry;
   services: Record<string, ServiceContext>;
   /** Contenuto attuale dei database coinvolti, per id. */
   databases: Record<string, JsonObject>;
