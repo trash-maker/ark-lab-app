@@ -68,7 +68,8 @@ function applyOp(target: JsonObject, op: DbOp): JsonObject {
 }
 
 /**
- * Esegue la consegna di un messaggio all'input di un microservizio, comprese le chiamate REST
+ * Esegue la consegna di un messaggio all'input di un microservizio, o di una richiesta di un trigger
+ * a un suo endpoint, comprese le chiamate REST
  * che il suo codice fa ad altri microservizi (e quelle che fanno loro, fino a {@link MAX_CALL_DEPTH}).
  *
  * Il codice di input ed endpoint è un'espressione che vale una funzione, preceduta dal codice comune:
@@ -276,6 +277,19 @@ export async function executeService(request: ExecutionRequest): Promise<Executi
   const { entry } = request;
   const service = request.services[entry.serviceId];
   if (!service) return { trace, databases: {}, error: 'Microservizio non trovato.' };
+
+  if (entry.kind === 'request') {
+    // Richiesta di un trigger: come una chiamata http.*, ma senza un microservizio chiamante.
+    const routed = route(service, entry.method, entry.path);
+    const endpointId = routed.match?.endpoint.id;
+    const callId = ++callSeq;
+    const base = { callId, from: entry.callerId, to: service.id, endpointId, method: entry.method, path: entry.path };
+    trace.push({ type: 'request', ...base, body: entry.body });
+    const response = await handle(service, entry.method, routed, entry.body, 1);
+    trace.push({ type: 'response', ...base, requestBody: entry.body, ...response });
+    return { trace, databases: Object.fromEntries([...changed].map((id) => [id, committed[id]!])) };
+  }
+
   const frame = newFrame(service, `${service.name}.${entry.inputName}`);
   try {
     const fn = compile(service, service.handlers[entry.inputId] ?? '', `async (message, ${CONTEXT_HINT}) => { … }`);

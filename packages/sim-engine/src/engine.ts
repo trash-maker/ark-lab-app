@@ -1,7 +1,9 @@
 import {
+  buildTriggerRequest,
   hasHandler,
   portName,
   PORT_OUT,
+  type ArchitectureEdge,
   type ArchitectureNode,
   type DatabaseNode,
   type Diagram,
@@ -13,6 +15,7 @@ import {
 import type {
   ExecutionRequest,
   HandlerExecutor,
+  QueuedMessage,
   ServiceContext,
   SimEvent,
   SimEventKind,
@@ -90,7 +93,11 @@ export function databaseContent(state: SimState, node: DatabaseNode): JsonObject
 }
 
 function emitFrom(diagram: Diagram, s: SimState, node: ArchitectureNode, portId: string, message: Json) {
-  const edges = diagram.edges.filter((e) => e.kind === 'message' && e.source.nodeId === node.id && e.source.portId === portId);
+  // I trigger possono essere collegati anche a endpoint REST: ogni invio diventa una richiesta.
+  const fromTrigger = node.type === 'manualTrigger' || node.type === 'intervalTrigger';
+  const edges = diagram.edges.filter(
+    (e) => (e.kind === 'message' || (fromTrigger && e.kind === 'rest')) && e.source.nodeId === node.id && e.source.portId === portId,
+  );
   const from = `${node.name}.${portName(node, portId)}`;
   if (edges.length === 0) {
     addEvent(s, 'info', `${from} → (nessun collegamento) ${short(message)}`, node.id);
@@ -98,11 +105,29 @@ function emitFrom(diagram: Diagram, s: SimState, node: ArchitectureNode, portId:
   }
   for (const edge of edges) {
     const target = diagram.nodes.find((n) => n.id === edge.target.nodeId);
+    if (edge.kind === 'rest') {
+      queueRequest(s, node, edge, target, message);
+      continue;
+    }
     s.queue.push({ id: ++s.seq, targetNodeId: edge.target.nodeId, targetPortId: edge.target.portId, edgeId: edge.id, message });
     s.edgeMessages[edge.id] = pushTimed(s.edgeMessages[edge.id], { time: s.time, message }, MAX_EDGE_MESSAGES);
     s.edgeActivity[edge.id] = s.time;
     addEvent(s, 'message', `${from} → ${target?.name ?? '?'}.${portName(target, edge.target.portId)}  ${short(message)}`, node.id);
   }
+}
+
+/** Mette in coda la richiesta che un trigger invia a un endpoint; un parametro mancante è un errore del trigger. */
+function queueRequest(s: SimState, trigger: ArchitectureNode, edge: ArchitectureEdge, target: ArchitectureNode | undefined, message: Json) {
+  const endpoint = target?.type === 'microservice' ? target.endpoints.find((e) => e.id === edge.target.portId) : undefined;
+  if (!target || !endpoint) return;
+  const request = buildTriggerRequest(endpoint, message);
+  if (!request.ok) {
+    s.nodeErrors[trigger.id] = request.error;
+    addEvent(s, 'error', `${trigger.name} → ${target.name}: ${request.error}`, trigger.id);
+    return;
+  }
+  const { method, path, body } = request;
+  s.queue.push({ id: ++s.seq, targetNodeId: target.id, targetPortId: endpoint.id, edgeId: edge.id, message, request: { method, path, body } });
 }
 
 function fire(diagram: Diagram, s: SimState, trigger: TriggerNode) {
@@ -149,7 +174,8 @@ export async function step(diagram: Diagram, state: SimState, executor: HandlerE
   }
 
   const next = s.queue.shift();
-  if (next) await deliver(diagram, s, next.targetNodeId, next.targetPortId, next.message, executor);
+  if (next?.request) await deliverRequest(diagram, s, next, executor);
+  else if (next) await deliver(diagram, s, next.targetNodeId, next.targetPortId, next.message, executor);
   return s;
 }
 
@@ -179,6 +205,24 @@ async function deliver(diagram: Diagram, s: SimState, nodeId: string, portId: st
   if (result.error) {
     s.nodeErrors[node.id] = result.error;
     addEvent(s, 'error', `${node.name}.${inputName}: ${result.error}`, node.id);
+    return;
+  }
+  applyTrace(diagram, s, result.trace);
+  Object.assign(s.databases, result.databases);
+}
+
+/** Esegue la richiesta REST di un trigger: richiesta, risposta e passi dell'endpoint finiscono nella console. */
+async function deliverRequest(diagram: Diagram, s: SimState, queued: QueuedMessage, executor: HandlerExecutor) {
+  const node = diagram.nodes.find((n): n is MicroserviceNode => n.id === queued.targetNodeId && n.type === 'microservice');
+  const edge = diagram.edges.find((e) => e.id === queued.edgeId);
+  if (!node || !edge || !queued.request) return;
+  const result = await executor.run({
+    entry: { kind: 'request', serviceId: node.id, callerId: edge.source.nodeId, ...queued.request },
+    ...executionScope(diagram, s, node.id),
+  });
+  if (result.error) {
+    s.nodeErrors[node.id] = result.error;
+    addEvent(s, 'error', `${node.name} ${queued.request.method} ${queued.request.path}: ${result.error}`, node.id);
     return;
   }
   applyTrace(diagram, s, result.trace);
