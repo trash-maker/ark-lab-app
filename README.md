@@ -25,7 +25,7 @@ Webapp in React + TypeScript, in un monorepo gestito con [Turborepo](https://tur
 - **Designer** (`/designer`): diagramma con microservizi, topic, database e trigger presi da una libreria.
   Ogni ingresso di un microservizio ha la sua funzione JavaScript; un ingresso senza funzione ignora i messaggi.
   La simulazione esegue il codice in un Web Worker con un timeout di 1 s.
-  I microservizi possono anche esporre endpoint REST e chiamarsi a vicenda (vedi [Chiamate REST](#chiamate-rest-tra-microservizi)).
+  I microservizi possono anche esporre endpoint REST, chiamarsi a vicenda o essere chiamati dai trigger (vedi [Chiamate REST](#chiamate-rest-tra-microservizi)).
   Sul nodo ciò che entra sta a sinistra, ciò che esce a destra, il database in basso; i pallini senza collegamenti
   compaiono passando sopra al componente, selezionandolo o mentre si traccia un collegamento.
   Libreria, pannello dei dettagli e console di stato si ridimensionano trascinando il bordo
@@ -74,6 +74,19 @@ async (request, { db }) => {
 - La chiamata è sincrona: avviene nello stesso passo di simulazione e la console mostra richiesta, risposta e i passi del servizio chiamato.
 - Ogni funzione conferma scritture nel database e messaggi emessi solo se termina senza errori. Se il chiamante fallisce dopo una chiamata riuscita, gli effetti del servizio chiamato restano, come tra servizi reali.
 - Le chiamate annidate sono permesse fino a 8 livelli: oltre, la chiamata fallisce (utile a scoprire i cicli).
+
+### Chiamare un endpoint da un trigger
+
+Per provare un endpoint senza scrivere un chiamante, collega l'uscita di un **trigger manuale** o **a intervallo** al suo rombo.
+A ogni invio il trigger fa la richiesta con il proprio messaggio (`$n` compreso), da solo o insieme ai collegamenti verso input e topic:
+
+- i parametri `:nome` del percorso prendono il valore dal campo omonimo del messaggio (testo, numero o booleano);
+- `POST`, `PUT` e `PATCH` mandano il messaggio come corpo; `GET` e `DELETE` mettono gli altri campi semplici in query (`GET /pagamenti/P-1?formato=breve`);
+- se manca un campo usato come parametro, il trigger va in errore e la richiesta non parte.
+
+Le proprietà del trigger mostrano, per ogni endpoint collegato, l'anteprima della richiesta del prossimo invio o l'errore.
+La richiesta passa in coda come un messaggio (un passo di simulazione) e la console mostra richiesta e risposta, per esempio
+`pagamento → payment-gateway  POST /pagamenti` e `payment-gateway → pagamento  201 Created`.
 
 Nel diagramma d'esempio `billing-service` chiede l'autorizzazione del pagamento a `payment-gateway`, che la registra in `paymentsDb`.
 
