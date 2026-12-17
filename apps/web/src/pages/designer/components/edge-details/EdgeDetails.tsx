@@ -9,6 +9,8 @@ export interface EdgeDetailsProps {
   messages: string[];
   /** Solo per le chiamate REST: il codice che chiama l'endpoint. */
   snippet?: string;
+  /** La chiamata parte da un trigger e non dal codice di un microservizio. */
+  fromTrigger?: boolean;
   locked: boolean;
   onDelete: () => void;
 }
@@ -29,10 +31,17 @@ export function EdgeDetails(props: EdgeDetailsProps) {
       </p>
       {props.kind === 'rest' && (
         <>
-          <p className={styles.text}>
-            Il codice di <strong>{props.from}</strong> può chiamare questo endpoint e riceve <code>{'{ status, body }'}</code>. Gli altri
-            endpoint vanno collegati uno per uno.
-          </p>
+          {props.fromTrigger ? (
+            <p className={styles.text}>
+              A ogni invio <strong>{props.from}</strong> chiama questo endpoint con il suo messaggio: i parametri <code>:nome</code> del
+              percorso vengono dai campi omonimi; POST, PUT e PATCH lo mandano come corpo, GET e DELETE mettono gli altri campi in query.
+            </p>
+          ) : (
+            <p className={styles.text}>
+              Il codice di <strong>{props.from}</strong> può chiamare questo endpoint e riceve <code>{'{ status, body }'}</code>. Gli altri
+              endpoint vanno collegati uno per uno.
+            </p>
+          )}
           {props.snippet && <CodeSnippet code={props.snippet} copyLabel={`Copia la chiamata a ${props.to}`} />}
         </>
       )}

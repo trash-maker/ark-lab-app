@@ -3,6 +3,7 @@ import {
   addEndpoint,
   addNode,
   addPort,
+  buildTriggerRequest,
   callSnippet,
   createEmptyDiagram,
   createExampleDiagram,
@@ -30,6 +31,7 @@ import {
   type DatabaseNode,
   type Diagram,
   type IntervalTriggerNode,
+  type Json,
   type NodeType,
   type PortRef,
   type Position,
@@ -52,7 +54,7 @@ import { MicroserviceForm, type CodeTab } from './components/microservice-form';
 import { Notice, type NoticeProps } from './components/notice';
 import { ResizeHandle } from './components/resize-handle';
 import { TopicForm } from './components/topic-form';
-import { TriggerForm } from './components/trigger-form';
+import { TriggerForm, type TriggerRequestPreview } from './components/trigger-form';
 import { useDiagram } from './hooks/useDiagram';
 import { usePanelSizes } from './hooks/usePanelSizes';
 import { useSimulation } from './hooks/useSimulation';
@@ -89,6 +91,23 @@ const PANEL_LIMITS = {
   canvasMin: 320,
 } as const;
 const IDENTIFIER = /^[A-Za-z_$][\w$]*$/;
+
+/** Anteprima delle richieste REST che il prossimo invio di un trigger farebbe. */
+function triggerRequests(diagram: Diagram, trigger: TriggerNode, next: number): TriggerRequestPreview[] {
+  let message: Json | undefined;
+  try {
+    message = JSON.parse(trigger.payload.split('$n').join(String(next))) as Json;
+  } catch {
+    message = undefined;
+  }
+  return restTargets(diagram, trigger.id).map((t) => {
+    const preview: TriggerRequestPreview = { id: t.edgeId, label: `${t.service} · ${endpointLabel(t.endpoint)}` };
+    if (message === undefined) return preview;
+    const request = buildTriggerRequest(t.endpoint, message);
+    if (!request.ok) return { ...preview, error: request.error };
+    return { ...preview, request: `${request.method} ${request.path}${request.body === null ? '' : `  ${JSON.stringify(request.body)}`}` };
+  });
+}
 
 function payloadError(payload: string): string | undefined {
   try {
@@ -246,12 +265,15 @@ export function DesignerPage() {
     if (selectedEdge) {
       const message = selectedEdge.kind === 'message';
       const rest = selectedEdge.kind === 'rest' ? restTargets(diagram, selectedEdge.source.nodeId).find((t) => t.edgeId === selectedEdge.id) : undefined;
+      const caller = diagram.nodes.find((n) => n.id === selectedEdge.source.nodeId);
+      const fromTrigger = caller?.type === 'manualTrigger' || caller?.type === 'intervalTrigger';
       return (
         <EdgeDetails
           kind={selectedEdge.kind}
           from={describePort(diagram, selectedEdge.source.nodeId, selectedEdge.source.portId, message)}
           to={rest ? `${rest.service} · ${endpointLabel(rest.endpoint)}` : describePort(diagram, selectedEdge.target.nodeId, selectedEdge.target.portId, message)}
-          snippet={rest && callSnippet(rest.service, rest.endpoint)}
+          snippet={rest && !fromTrigger ? callSnippet(rest.service, rest.endpoint) : undefined}
+          fromTrigger={fromTrigger}
           messages={(sim.state.edgeMessages[selectedEdge.id] ?? []).map((m) => formatEdgeMessage(selectedEdge.kind, m))}
           locked={locked}
           onDelete={() => deleteEdge(selectedEdge.id)}
@@ -395,6 +417,7 @@ export function DesignerPage() {
             payloadError={payloadError(node.payload)}
             intervalMs={node.type === 'intervalTrigger' ? node.intervalMs : 0}
             fired={sim.state.triggerCounts[id] ?? 0}
+            requests={triggerRequests(diagram, node, (sim.state.triggerCounts[id] ?? 0) + 1)}
             locked={locked}
             onNameChange={rename}
             onPayloadChange={(payload) => update((d) => updateNode<TriggerNode>(d, id, { payload }))}
